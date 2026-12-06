@@ -13,14 +13,14 @@ Não é preciso ter Go nem Node instalados: tudo roda em contêineres.
 
 ## Desenvolvimento
 
-1. Copie `.env.example` para `.env` e troque a senha nas três variáveis que a usam.
-2. Suba os serviços:
+1. Copie `.env.example` para `.env` e troque as duas senhas, inclusive nas URLs que as repetem.
+2. Suba os serviços. O serviço `migrate` aplica as migrações e termina antes de a API subir:
 
 ```bash
 docker compose up --build
 ```
 
-3. Em outro terminal, crie os dados fictícios:
+3. Em outro terminal, crie os dados fictícios. Eles incluem `admin@empresa.example`, um administrador sem cadastro de colaborador:
 
 ```bash
 docker compose exec backend go run ./cmd/seed
@@ -34,10 +34,23 @@ docker compose exec backend go run ./cmd/seed
 
 O backend não recarrega sozinho. Depois de mudar o código Go, rode `docker compose restart backend`.
 
+### Usuários do banco
+
+| Usuário | Quem usa | Pode |
+|---|---|---|
+| `POSTGRES_USER` (dono) | Serviço `migrate` e testes | Criar e alterar tabelas |
+| `ijs_app` | API e seed | Ler e gravar dados. Não altera tabelas, a auditoria (`audit_log`) nem o histórico de migrações |
+
+O `ijs_app` é criado por `docker/postgres/02-create-app-role.sh` na primeira subida do volume. Se o volume já existia antes desse script, rode uma vez:
+
+```bash
+docker compose exec db sh /docker-entrypoint-initdb.d/02-create-app-role.sh
+```
+
 ## Testes e verificações
 
 ```bash
-docker compose exec backend go test ./...
+docker compose run --rm migrate go test ./...
 docker compose exec frontend npm test
 docker compose exec frontend npm run lint
 docker run --rm -v "$PWD/backend:/src" -w /src golangci/golangci-lint:v2.15.0 golangci-lint run
@@ -55,11 +68,12 @@ Os testes de integração usam o banco `internal_job_site_test`, criado na prime
 docker compose -f docker-compose.prod.yml up -d --build
 ```
 
-A aplicação fica em http://localhost:8080. As migrações rodam quando a API inicia.
+A aplicação fica em http://localhost:8080. O serviço `migrate` aplica as migrações antes de a API subir.
 
 ## Estrutura
 
 - `backend/cmd/api`: entrada da API
+- `backend/cmd/migrate`: aplica as migrações com o usuário dono do banco
 - `backend/cmd/seed`: dados fictícios de desenvolvimento
 - `backend/db/migrations`: tabelas e restrições em SQL (goose)
 - `backend/db/queries`: consultas usadas pelo sqlc

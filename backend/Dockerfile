@@ -12,6 +12,7 @@ CMD ["go", "run", "./cmd/api"]
 FROM base AS build
 COPY . .
 RUN go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api \
+    && go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate \
     && go build -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed
 
 # Execução: só os binários, sem compilador nem shell.

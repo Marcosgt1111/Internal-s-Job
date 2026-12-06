@@ -17,7 +17,7 @@ type Pinger interface {
 func NewHandler(database Pinger, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health(database, logger))
-	return mux
+	return securityHeaders(mux)
 }
 
 func health(database Pinger, logger *slog.Logger) http.HandlerFunc {
