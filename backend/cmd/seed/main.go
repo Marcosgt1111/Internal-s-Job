@@ -36,10 +36,6 @@ func run() error {
 	}
 	defer pool.Close()
 
-	if err := database.Migrate(ctx, pool); err != nil {
-		return err
-	}
-
 	count, err := seed.Run(ctx, pool, reviews.DateOf(time.Now().In(cfg.Location)))
 	if err != nil {
 		return err

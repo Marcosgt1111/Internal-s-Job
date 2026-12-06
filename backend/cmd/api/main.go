@@ -38,10 +38,7 @@ func run(logger *slog.Logger) error {
 	}
 	defer pool.Close()
 
-	if err := database.Migrate(ctx, pool); err != nil {
-		return err
-	}
-
+	// As migrações rodam antes, no comando cmd/migrate, com o usuário dono do banco.
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,
 		Handler:           httpapi.NewHandler(pool, logger),

@@ -52,24 +52,24 @@ func (q *Queries) CreatePromotionIfMissing(ctx context.Context, arg CreatePromot
 }
 
 const createReview = `-- name: CreateReview :exec
-INSERT INTO performance_reviews (employee_id, reviewer_id, review_date, score, deliveries, strengths, improvements)
+INSERT INTO performance_reviews (employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 `
 
 type CreateReviewParams struct {
-	EmployeeID   int64
-	ReviewerID   int64
-	ReviewDate   pgtype.Date
-	Score        int16
-	Deliveries   string
-	Strengths    string
-	Improvements string
+	EmployeeID     int64
+	ReviewerUserID int64
+	ReviewDate     pgtype.Date
+	Score          int16
+	Deliveries     string
+	Strengths      string
+	Improvements   string
 }
 
 func (q *Queries) CreateReview(ctx context.Context, arg CreateReviewParams) error {
 	_, err := q.db.Exec(ctx, createReview,
 		arg.EmployeeID,
-		arg.ReviewerID,
+		arg.ReviewerUserID,
 		arg.ReviewDate,
 		arg.Score,
 		arg.Deliveries,
@@ -79,31 +79,17 @@ func (q *Queries) CreateReview(ctx context.Context, arg CreateReviewParams) erro
 	return err
 }
 
-const setEmployeeManager = `-- name: SetEmployeeManager :exec
-UPDATE employees SET manager_id = $2 WHERE id = $1
+const setTeamLeader = `-- name: SetTeamLeader :exec
+UPDATE teams SET leader_id = $2 WHERE id = $1
 `
 
-type SetEmployeeManagerParams struct {
-	ID        int64
-	ManagerID pgtype.Int8
-}
-
-func (q *Queries) SetEmployeeManager(ctx context.Context, arg SetEmployeeManagerParams) error {
-	_, err := q.db.Exec(ctx, setEmployeeManager, arg.ID, arg.ManagerID)
-	return err
-}
-
-const setTeamLeaderByName = `-- name: SetTeamLeaderByName :exec
-UPDATE teams SET leader_id = $1 WHERE name = $2
-`
-
-type SetTeamLeaderByNameParams struct {
+type SetTeamLeaderParams struct {
+	ID       int64
 	LeaderID pgtype.Int8
-	Name     string
 }
 
-func (q *Queries) SetTeamLeaderByName(ctx context.Context, arg SetTeamLeaderByNameParams) error {
-	_, err := q.db.Exec(ctx, setTeamLeaderByName, arg.LeaderID, arg.Name)
+func (q *Queries) SetTeamLeader(ctx context.Context, arg SetTeamLeaderParams) error {
+	_, err := q.db.Exec(ctx, setTeamLeader, arg.ID, arg.LeaderID)
 	return err
 }
 
@@ -199,14 +185,19 @@ func (q *Queries) UpsertTeam(ctx context.Context, arg UpsertTeamParams) (int64, 
 }
 
 const upsertUser = `-- name: UpsertUser :one
-INSERT INTO users (email)
-VALUES ($1)
-ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
+INSERT INTO users (email, role)
+VALUES ($1, $2)
+ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role
 RETURNING id
 `
 
-func (q *Queries) UpsertUser(ctx context.Context, email string) (int64, error) {
-	row := q.db.QueryRow(ctx, upsertUser, email)
+type UpsertUserParams struct {
+	Email string
+	Role  UserRole
+}
+
+func (q *Queries) UpsertUser(ctx context.Context, arg UpsertUserParams) (int64, error) {
+	row := q.db.QueryRow(ctx, upsertUser, arg.Email, arg.Role)
 	var id int64
 	err := row.Scan(&id)
 	return id, err

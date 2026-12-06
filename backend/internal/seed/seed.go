@@ -78,6 +78,15 @@ var people = []person{
 		"Redes de computadores", "Atendimento técnico", 5, 74},
 }
 
+// leaders define o líder de cada time. Times sem líder são avaliados pelo admin.
+var leaders = map[string]string{
+	"Plataforma": "helena",
+	"Dados":      "igor",
+}
+
+// adminEmail é um administrador sem cadastro de colaborador: avalia quem não tem líder.
+const adminEmail = "admin@empresa.example"
+
 type positionKey struct {
 	title string
 	level store.PositionLevel
@@ -118,12 +127,21 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 		positionIDs[positionKey{p.title, p.level}] = id
 	}
 
+	adminID, err := q.UpsertUser(ctx, store.UpsertUserParams{Email: adminEmail, Role: store.UserRoleAdmin})
+	if err != nil {
+		return 0, fmt.Errorf("admin: %w", err)
+	}
+
 	employees := map[string]int64{}
+	users := map[string]int64{}
 	for _, p := range people {
-		userID, err := q.UpsertUser(ctx, p.slug+"@empresa.example")
+		userID, err := q.UpsertUser(ctx, store.UpsertUserParams{
+			Email: p.slug + "@empresa.example", Role: store.UserRoleEmployee,
+		})
 		if err != nil {
 			return 0, fmt.Errorf("usuário %s: %w", p.slug, err)
 		}
+		users[p.slug] = userID
 		hired := p.hired
 		if hired.IsZero() {
 			hired = lastCycleStart(today, p.dueInDays)
@@ -143,17 +161,11 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 		employees[p.slug] = id
 	}
 
-	helena := pgtype.Int8{Int64: employees["helena"], Valid: true}
-	for slug, id := range employees {
-		if slug == "helena" {
-			continue
+	for team, slug := range leaders {
+		leader := pgtype.Int8{Int64: employees[slug], Valid: true}
+		if err := q.SetTeamLeader(ctx, store.SetTeamLeaderParams{ID: teams[team], LeaderID: leader}); err != nil {
+			return 0, fmt.Errorf("líder do time %s: %w", team, err)
 		}
-		if err := q.SetEmployeeManager(ctx, store.SetEmployeeManagerParams{ID: id, ManagerID: helena}); err != nil {
-			return 0, fmt.Errorf("gestor de %s: %w", slug, err)
-		}
-	}
-	if err := q.SetTeamLeaderByName(ctx, store.SetTeamLeaderByNameParams{LeaderID: helena, Name: "Plataforma"}); err != nil {
-		return 0, fmt.Errorf("líder do time: %w", err)
 	}
 
 	for _, p := range people {
@@ -168,18 +180,20 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 		if count > 0 {
 			continue
 		}
-		reviewer := employees["helena"]
-		if p.slug == "helena" {
-			reviewer = employees["igor"]
+		// O líder do time avalia; quem lidera o próprio time, ou está num time sem líder,
+		// é avaliado pelo admin.
+		reviewer := adminID
+		if leader, ok := leaders[p.team]; ok && leader != p.slug {
+			reviewer = users[leader]
 		}
 		err = q.CreateReview(ctx, store.CreateReviewParams{
-			EmployeeID:   employeeID,
-			ReviewerID:   reviewer,
-			ReviewDate:   pgDate(lastCycleStart(today, p.dueInDays)),
-			Score:        p.score,
-			Deliveries:   "Entregas do ciclo registradas para demonstração.",
-			Strengths:    "Autonomia e colaboração com o time.",
-			Improvements: "Comunicação com outras áreas.",
+			EmployeeID:     employeeID,
+			ReviewerUserID: reviewer,
+			ReviewDate:     pgDate(lastCycleStart(today, p.dueInDays)),
+			Score:          p.score,
+			Deliveries:     "Entregas do ciclo registradas para demonstração.",
+			Strengths:      "Autonomia e colaboração com o time.",
+			Improvements:   "Comunicação com outras áreas.",
 		})
 		if err != nil {
 			return 0, fmt.Errorf("feedback de %s: %w", p.name, err)

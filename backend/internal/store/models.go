@@ -7,6 +7,7 @@ package store
 import (
 	"database/sql/driver"
 	"fmt"
+	"net/netip"
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -97,9 +98,22 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type AuditLog struct {
+	ID          int64
+	OccurredAt  pgtype.Timestamptz
+	ActorUserID pgtype.Int8
+	Action      string
+	Entity      string
+	EntityID    pgtype.Int8
+	Ip          *netip.Addr
+	Details     []byte
+}
+
 type Department struct {
-	ID   int64
-	Name string
+	ID        int64
+	Name      string
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 type Employee struct {
@@ -107,23 +121,26 @@ type Employee struct {
 	UserID         int64
 	TeamID         pgtype.Int8
 	PositionID     int64
-	ManagerID      pgtype.Int8
 	FullName       string
 	HireDate       pgtype.Date
 	StudyArea      string
 	Specialization string
 	IsActive       bool
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
 }
 
 type PerformanceReview struct {
-	ID           int64
-	EmployeeID   int64
-	ReviewerID   int64
-	ReviewDate   pgtype.Date
-	Score        int16
-	Deliveries   string
-	Strengths    string
-	Improvements string
+	ID             int64
+	EmployeeID     int64
+	ReviewDate     pgtype.Date
+	Score          int16
+	Deliveries     string
+	Strengths      string
+	Improvements   string
+	ReviewerUserID int64
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
 }
 
 type Position struct {
@@ -131,6 +148,8 @@ type Position struct {
 	Title           string
 	Level           PositionLevel
 	BaseSalaryCents int64
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
 }
 
 type Promotion struct {
@@ -140,6 +159,17 @@ type Promotion struct {
 	NewPositionID int64
 	EffectiveDate pgtype.Date
 	Justification string
+	CreatedAt     pgtype.Timestamptz
+}
+
+type Session struct {
+	TokenHash  []byte
+	UserID     int64
+	CreatedAt  pgtype.Timestamptz
+	LastSeenAt pgtype.Timestamptz
+	ExpiresAt  pgtype.Timestamptz
+	Ip         *netip.Addr
+	UserAgent  string
 }
 
 type Team struct {
@@ -147,6 +177,8 @@ type Team struct {
 	DepartmentID int64
 	LeaderID     pgtype.Int8
 	Name         string
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
 }
 
 type User struct {
@@ -156,4 +188,5 @@ type User struct {
 	Role         UserRole
 	IsActive     bool
 	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
 }

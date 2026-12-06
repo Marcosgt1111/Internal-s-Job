@@ -55,7 +55,7 @@ var today = time.Date(2026, 11, 17, 0, 0, 0, 0, time.UTC)
 func reset(t *testing.T) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(), `TRUNCATE users, departments, teams, positions,
-		employees, performance_reviews, promotions RESTART IDENTITY CASCADE`)
+		employees, performance_reviews, promotions, sessions, audit_log RESTART IDENTITY CASCADE`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,11 +69,12 @@ func requireCode(t *testing.T, err error, code string) {
 	}
 }
 
-func newEmployee(t *testing.T, email string) int64 {
+// newEmployee cria um usuário com cadastro de colaborador e devolve os dois ids.
+func newEmployee(t *testing.T, email string) (employeeID, userID int64) {
 	t.Helper()
 	ctx := context.Background()
 
-	var positionID, userID, employeeID int64
+	var positionID int64
 	err := pool.QueryRow(ctx, `INSERT INTO positions (title, level, base_salary_cents)
 		VALUES ('Dev', 'pleno', 980000)
 		ON CONFLICT (title, level) DO UPDATE SET title = EXCLUDED.title
@@ -90,36 +91,148 @@ func newEmployee(t *testing.T, email string) int64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return employeeID
+	return employeeID, userID
+}
+
+// newAdmin cria um administrador sem cadastro de colaborador.
+func newAdmin(t *testing.T, email string) int64 {
+	t.Helper()
+	var userID int64
+	err := pool.QueryRow(context.Background(),
+		`INSERT INTO users (email, role) VALUES ($1, 'admin') RETURNING id`, email).Scan(&userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return userID
+}
+
+func insertReview(employeeID, reviewerUserID int64, date string, score int) error {
+	_, err := pool.Exec(context.Background(), `INSERT INTO performance_reviews
+		(employee_id, reviewer_user_id, review_date, score, deliveries)
+		VALUES ($1, $2, $3, $4, 'x')`, employeeID, reviewerUserID, date, score)
+	return err
 }
 
 func TestReviewScoreMustBeBetween1And5(t *testing.T) {
 	reset(t)
-	employee := newEmployee(t, "pessoa@empresa.example")
-	reviewer := newEmployee(t, "lider@empresa.example")
+	employee, _ := newEmployee(t, "pessoa@empresa.example")
+	_, leader := newEmployee(t, "lider@empresa.example")
 
-	_, err := pool.Exec(context.Background(), `INSERT INTO performance_reviews
-		(employee_id, reviewer_id, review_date, score, deliveries)
-		VALUES ($1, $2, '2026-06-01', 6, 'x')`, employee, reviewer)
+	requireCode(t, insertReview(employee, leader, "2026-06-01", 6), "23514")
+}
+
+func TestNobodyReviewsThemselves(t *testing.T) {
+	reset(t)
+	employee, user := newEmployee(t, "pessoa@empresa.example")
+
+	requireCode(t, insertReview(employee, user, "2026-06-01", 5), "23514")
+}
+
+func TestAdminWithoutEmployeeRecordCanReview(t *testing.T) {
+	reset(t)
+	employee, _ := newEmployee(t, "pessoa@empresa.example")
+	admin := newAdmin(t, "admin@empresa.example")
+
+	if err := insertReview(employee, admin, "2026-06-01", 4); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestOneReviewPerEmployeePerDay(t *testing.T) {
+	reset(t)
+	employee, _ := newEmployee(t, "pessoa@empresa.example")
+	admin := newAdmin(t, "admin@empresa.example")
+
+	if err := insertReview(employee, admin, "2026-06-01", 4); err != nil {
+		t.Fatal(err)
+	}
+	requireCode(t, insertReview(employee, admin, "2026-06-01", 5), "23505")
+}
+
+func TestUpdatedAtChangesOnUpdate(t *testing.T) {
+	reset(t)
+	ctx := context.Background()
+	employee, _ := newEmployee(t, "pessoa@empresa.example")
+
+	// Antecipa updated_at para provar que o gatilho grava a hora da alteração.
+	if _, err := pool.Exec(ctx, `UPDATE employees SET updated_at = '2000-01-01' WHERE id = $1`,
+		employee); err != nil {
+		t.Fatal(err)
+	}
+	var updated time.Time
+	err := pool.QueryRow(ctx, `UPDATE employees SET full_name = 'Outro nome' WHERE id = $1
+		RETURNING updated_at`, employee).Scan(&updated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Year() == 2000 {
+		t.Fatal("updated_at não mudou na alteração")
+	}
+}
+
+func TestSessionStoresOnlySHA256Hash(t *testing.T) {
+	reset(t)
+	_, user := newEmployee(t, "pessoa@empresa.example")
+
+	_, err := pool.Exec(context.Background(), `INSERT INTO sessions (token_hash, user_id, expires_at)
+		VALUES ('token-em-texto-puro'::bytea, $1, now() + interval '1 hour')`, user)
 	requireCode(t, err, "23514")
+}
+
+// O usuário da API (ijs_app) só lê e grava dados: não altera a auditoria, não cria
+// tabelas e não mexe no histórico de migrações. 42501 = permissão negada.
+func TestAppRoleHasOnlyDataAccess(t *testing.T) {
+	reset(t)
+	ctx := context.Background()
+
+	asApp := func(t *testing.T, sql string) error {
+		t.Helper()
+		tx, err := pool.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		if _, err := tx.Exec(ctx, "SET LOCAL ROLE ijs_app"); err != nil {
+			t.Fatalf("usuário ijs_app indisponível (rode docker/postgres/02-create-app-role.sh): %v", err)
+		}
+		_, err = tx.Exec(ctx, sql)
+		return err
+	}
+
+	allowed := []string{
+		`INSERT INTO users (email) VALUES ('nova@empresa.example')`,
+		`INSERT INTO audit_log (action) VALUES ('teste')`,
+		`SELECT count(*) FROM employees`,
+	}
+	for _, sql := range allowed {
+		if err := asApp(t, sql); err != nil {
+			t.Errorf("deveria permitir %q: %v", sql, err)
+		}
+	}
+
+	denied := []string{
+		`UPDATE audit_log SET action = 'alterada'`,
+		`DELETE FROM audit_log`,
+		`TRUNCATE users CASCADE`,
+		`CREATE TABLE invasora (id int)`,
+		`DROP TABLE promotions`,
+		`SELECT * FROM goose_db_version`,
+	}
+	for _, sql := range denied {
+		var pgErr *pgconn.PgError
+		if err := asApp(t, sql); !errors.As(err, &pgErr) || pgErr.Code != "42501" {
+			t.Errorf("deveria negar %q, recebi %v", sql, err)
+		}
+	}
 }
 
 func TestPromotionMustChangePosition(t *testing.T) {
 	reset(t)
-	employee := newEmployee(t, "pessoa@empresa.example")
+	employee, _ := newEmployee(t, "pessoa@empresa.example")
 
 	_, err := pool.Exec(context.Background(), `INSERT INTO promotions
 		(employee_id, old_position_id, new_position_id, effective_date)
 		SELECT id, position_id, position_id, '2026-06-01' FROM employees WHERE id = $1`, employee)
-	requireCode(t, err, "23514")
-}
-
-func TestEmployeeCannotManageThemselves(t *testing.T) {
-	reset(t)
-	employee := newEmployee(t, "pessoa@empresa.example")
-
-	_, err := pool.Exec(context.Background(),
-		`UPDATE employees SET manager_id = id WHERE id = $1`, employee)
 	requireCode(t, err, "23514")
 }
 
@@ -186,6 +299,36 @@ func TestSeedCreatesExpectedAlerts(t *testing.T) {
 		}
 		if got := reviews.AlertFor(hired, lastReview, today).Status; got != status {
 			t.Errorf("%s: status %s, esperado %s", name, got, status)
+		}
+	}
+}
+
+func TestSeedReviewersFollowTeamLeader(t *testing.T) {
+	reset(t)
+	ctx := context.Background()
+	if _, err := seed.Run(ctx, pool, today); err != nil {
+		t.Fatal(err)
+	}
+
+	// Líder avalia o próprio time; quem lidera, ou está em time sem líder, é avaliado pelo admin.
+	want := map[string]string{
+		"Ana Ribeiro":  "helena@empresa.example",
+		"Bruno Costa":  "igor@empresa.example",
+		"Helena Prado": "admin@empresa.example",
+		"Igor Tavares": "admin@empresa.example",
+		"Carla Mendes": "admin@empresa.example",
+	}
+	for name, reviewer := range want {
+		var got string
+		err := pool.QueryRow(ctx, `SELECT u.email FROM performance_reviews r
+			JOIN employees e ON e.id = r.employee_id
+			JOIN users u ON u.id = r.reviewer_user_id
+			WHERE e.full_name = $1`, name).Scan(&got)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got != reviewer {
+			t.Errorf("%s avaliado por %s, esperado %s", name, got, reviewer)
 		}
 	}
 }

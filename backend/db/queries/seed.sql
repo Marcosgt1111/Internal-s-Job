@@ -17,9 +17,9 @@ ON CONFLICT (title, level) DO UPDATE SET base_salary_cents = EXCLUDED.base_salar
 RETURNING id;
 
 -- name: UpsertUser :one
-INSERT INTO users (email)
-VALUES ($1)
-ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
+INSERT INTO users (email, role)
+VALUES ($1, $2)
+ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role
 RETURNING id;
 
 -- name: UpsertEmployee :one
@@ -34,17 +34,14 @@ ON CONFLICT (user_id) DO UPDATE SET
     specialization = EXCLUDED.specialization
 RETURNING id;
 
--- name: SetEmployeeManager :exec
-UPDATE employees SET manager_id = $2 WHERE id = $1;
-
--- name: SetTeamLeaderByName :exec
-UPDATE teams SET leader_id = $1 WHERE name = $2;
+-- name: SetTeamLeader :exec
+UPDATE teams SET leader_id = $2 WHERE id = $1;
 
 -- name: CountEmployeeReviews :one
 SELECT count(*) FROM performance_reviews WHERE employee_id = $1;
 
 -- name: CreateReview :exec
-INSERT INTO performance_reviews (employee_id, reviewer_id, review_date, score, deliveries, strengths, improvements)
+INSERT INTO performance_reviews (employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements)
 VALUES ($1, $2, $3, $4, $5, $6, $7);
 
 -- name: CreatePromotionIfMissing :exec

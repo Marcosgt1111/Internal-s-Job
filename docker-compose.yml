@@ -5,7 +5,11 @@
 services:
   db:
     image: postgres:17-alpine
-    env_file: .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?defina no .env}
+      POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina no .env}
     ports:
       - "127.0.0.1:${DB_PORT:-5434}:5432"
     volumes:
@@ -17,11 +21,34 @@ services:
       timeout: 3s
       retries: 10
 
+  # Aplica as migrações com o usuário dono do banco e termina. Também roda os testes Go:
+  #   docker compose run --rm migrate go test ./...
+  migrate:
+    build:
+      context: ./backend
+      target: dev
+    command: ["go", "run", "./cmd/migrate"]
+    environment:
+      MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?defina no .env}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:-}
+    volumes:
+      - ./backend:/src
+      - go_mod:/go/pkg/mod
+      - go_build:/root/.cache/go-build
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # A API recebe só o que usa: conecta com o usuário ijs_app, sem permissão de DDL.
   backend:
     build:
       context: ./backend
       target: dev
-    env_file: .env
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
+      HTTP_ADDR: ":8000"
+      DATABASE_URL: ${DATABASE_URL:?defina no .env}
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
@@ -31,6 +58,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build:
@@ -52,9 +81,9 @@ services:
   security:
     profiles: [security]
     build: ./docker/security
-    env_file: .env
     environment:
       CI: ${CI:-}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL:?defina no .env}
     volumes:
       - ./:/src
       - security_node_modules:/src/frontend/node_modules
