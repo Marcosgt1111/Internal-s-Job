@@ -1,0 +1,2168 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Internal's Job Site</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Asta+Sans:wght@300..800&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Visualização do layout Observatório: uma barra de telas no topo, cada tela como foi desenhada. Tema escuro único, por escolha. */
+:root{--bar:#06070d;--bar-fg:#f3f8ff;--bar-muted:#a8b9cf;--bar-on:#1f58f2;--page:#0b2a8a;color-scheme:dark}
+html,body{background:var(--page);color:var(--bar-fg);margin:0}
+body{font-family:'Asta Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--bar)}
+.switcher{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;background:var(--bar);border-bottom:1px solid color-mix(in srgb,var(--bar-fg) 18%,transparent);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.switcher .lbl2{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--bar-muted)}
+.switcher nav{display:flex;gap:6px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--bar-fg) 30%,transparent);color:var(--bar-fg);text-decoration:none;font-size:14px}
+.tab:hover{border-color:var(--bar-fg)}
+.tab[aria-current="page"]{background:var(--bar-fg);color:var(--bar);border-color:var(--bar-fg)}
+.tab:focus-visible,.screen a:focus-visible,.screen button:focus-visible,.screen input:focus-visible{outline:2px solid #7fb4ff;outline-offset:3px}
+[hidden]{display:none!important}
+.screen{overflow-x:clip}
+.screen [role="table"]{max-width:100%}
+#tela-entrada{margin:0;background:#000}
+#tela-entrada a{color:inherit}
+#tela-entrada .root{background:var(--ground);color:var(--text);font-family:'Asta Sans',system-ui,sans-serif;font-weight:400}
+#tela-entrada .slide{margin:0 14px 14px;padding:clamp(40px,6vw,88px) clamp(20px,4.5vw,64px);box-sizing:border-box;position:relative;overflow:hidden}
+#tela-entrada .nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;min-height:60px;padding:8px clamp(20px,4.5vw,64px);box-sizing:border-box;font-size:14px}
+#tela-entrada .disp{margin:0;text-transform:uppercase;font-weight:600;letter-spacing:-.05em;line-height:.92}
+#tela-entrada .heat{background:linear-gradient(100deg,var(--g1),var(--text) 35%,var(--hot) 70%,var(--strong));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;padding-top:.08em}
+@media(prefers-reduced-motion:no-preference){#tela-entrada .heat{animation:flow 9s ease-in-out infinite alternate}}
+@keyframes flow{to{background-position:100% 0}}
+#tela-entrada .lbl{font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.4;letter-spacing:.16em;text-transform:uppercase}
+#tela-entrada .rule{border-top:1px solid color-mix(in srgb,currentColor 30%,transparent)}
+#tela-entrada .pill{position:relative;display:inline-flex;align-items:center;justify-content:center;height:48px;box-sizing:border-box;padding:0 24px;border-radius:999px;font-size:15px;font-weight:500;text-decoration:none;background:var(--text);color:var(--ink);border:1px solid var(--text)}
+#tela-entrada .pill::after{content:'';position:absolute;inset:-9px;border:1px solid var(--text);border-radius:999px;opacity:0;transition:inset .25s,opacity .25s}
+#tela-entrada .pill:hover::after{inset:-4px;opacity:.7}
+#tela-entrada .panel{position:relative;box-sizing:border-box;padding:22px;background:color-mix(in srgb,var(--night) 70%,transparent);border:1px solid color-mix(in srgb,var(--text) 30%,transparent)}
+#tela-entrada .panel::before,#tela-entrada .panel::after{content:'';position:absolute;background:var(--text)}
+#tela-entrada .panel::before{top:16px;right:12px;width:11px;height:1px}
+#tela-entrada .panel::after{top:11px;right:17px;width:1px;height:11px}
+#tela-entrada .ring{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border:1px solid color-mix(in srgb,currentColor 65%,transparent);border-radius:50%;text-align:center}
+/* ===== Telas internas (v2): ferramenta de trabalho, um fundo por tela, cabeçalho compacto ===== */
+.app{
+  --night:#06070d;--surface:#0d1322;--surface-2:#141c31;--line:rgba(243,248,255,.12);--line-2:rgba(243,248,255,.24);
+  --strong:#1f58f2;--strong-hover:#3a6ef5;--text:#f3f8ff;--muted:#a8b9cf;--hot:#7fb4ff;--ink:#06122e;
+  /* Status do ciclo de feedback: espelham ok, due_soon e overdue do backend */
+  --ok:#3ccf8e;--due:#f5b83d;--overdue:#ff6a3d;
+  margin:0;min-height:100vh;background:var(--night);color:var(--text);
+  font-family:'Asta Sans',system-ui,sans-serif;font-size:15px;line-height:1.45;
+}
+.app a{color:inherit}
+.app *{box-sizing:border-box}
+.app .top{display:flex;align-items:center;flex-wrap:wrap;gap:8px 28px;min-height:60px;padding:10px clamp(16px,3.5vw,40px);border-bottom:1px solid var(--line)}
+.app .brand{font-size:15px;font-weight:600;letter-spacing:-.02em;text-transform:uppercase;text-decoration:none}
+.app .menu{display:flex;flex-wrap:wrap;gap:0 24px;flex:1 1 320px}
+.app .menu a{text-decoration:none;padding:8px 0;color:var(--muted);border-bottom:2px solid transparent}
+.app .menu a:hover{color:var(--text)}
+.app .menu a[aria-current="page"]{color:var(--text);border-bottom-color:var(--strong)}
+.app .me{display:flex;align-items:center;gap:12px}
+.app .wrap{max-width:1280px;margin:0 auto;padding:clamp(20px,3vw,32px) clamp(16px,3.5vw,40px) 56px}
+.app .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;margin-bottom:24px}
+.app .eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.app h1{margin:0;font-size:clamp(28px,3vw,36px);font-weight:600;letter-spacing:-.035em;line-height:1.05;text-transform:uppercase}
+.app .sub{margin:6px 0 0;color:var(--muted);font-size:15px}
+.app h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.app .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.app .card-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+.app .card-h a{font-size:14px;color:var(--muted)}
+.app .grid{display:grid;gap:16px}
+.app .kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.app .kpi{display:flex;flex-direction:column;gap:14px}
+.app .kpi .lbl{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.app .kpi .num{font-size:44px;font-weight:500;line-height:1;letter-spacing:-.04em}
+.app .kpi .hint{font-size:13px;color:var(--muted)}
+.app .kpi.is-overdue{border-color:color-mix(in srgb,var(--overdue) 55%,transparent)}
+.app .split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.app .split>.main{flex:999 1 560px;min-width:0}
+.app .split>.side{flex:1 1 320px;min-width:0}
+.app .mt{margin-top:16px}
+.app .muted{color:var(--muted)}
+.app .small{font-size:13px}
+
+/* Botões */
+.app .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 18px;border-radius:999px;font:500 14px/1 'Asta Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--text);background:var(--text);color:var(--ink);white-space:nowrap}
+.app .btn:hover{background:#fff}
+.app .btn.ghost{background:transparent;color:var(--text);border-color:var(--line-2)}
+.app .btn.ghost:hover{border-color:var(--text)}
+.app .btn.sm{height:32px;padding:0 14px;font-size:13px}
+.app .btn:focus-visible,.app a:focus-visible,.app input:focus-visible,.app textarea:focus-visible,.app button:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+
+/* Avatar */
+.app .av{flex:none;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--strong);color:var(--text);font-size:14px;font-weight:500}
+.app .av.sm{width:32px;height:32px;font-size:12px}
+.app .av.lg{width:72px;height:72px;font-size:24px}
+
+/* Componente de status: cor + ícone + texto, sempre os três */
+.app .st{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;border:1px solid currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.app .st svg{width:14px;height:14px;flex:none}
+.app .st-ok{color:var(--ok)}
+.app .st-due{color:var(--due)}
+.app .st-overdue{color:var(--overdue)}
+.app .ico{width:16px;height:16px;flex:none}
+
+/* Badge de nível */
+.app .lv{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-size:12px;border:1px solid var(--line-2);color:var(--text)}
+
+/* Lista de alertas */
+.app .rows{display:flex;flex-direction:column}
+.app .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;border-top:1px solid var(--line)}
+.app .row:first-child{border-top:0;padding-top:0}
+.app .row .who{flex:1 1 200px;min-width:0}
+.app .row .who a{display:block;font-size:15.5px;text-decoration:none}
+.app .row .who a:hover{text-decoration:underline}
+.app .row .who span{font-size:13px;color:var(--muted)}
+.app .row .when{font-size:13px;color:var(--muted);min-width:110px;text-align:right}
+
+/* Tabela */
+.app .tbl-wrap{overflow-x:auto;padding:0}
+.app table{width:100%;border-collapse:collapse;min-width:900px;font-size:14.5px}
+.app th{text-align:left;font-family:'JetBrains Mono',monospace;font-weight:400;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:14px 16px;border-bottom:1px solid var(--line)}
+.app td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+.app tr:last-child td{border-bottom:0}
+.app tbody tr:hover td{background:var(--surface-2)}
+.app td .name{display:flex;align-items:center;gap:12px}
+.app td .name a{text-decoration:none;font-size:15px}
+.app td .name a:hover{text-decoration:underline}
+.app .next{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.app .next small{color:var(--muted);font-size:12.5px}
+
+/* Filtros */
+.app .filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:16px}
+.app .seg{display:flex;flex-wrap:wrap;gap:6px}
+.app .seg button{height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--text);font:inherit;font-size:13.5px;cursor:pointer}
+.app .seg button[aria-pressed="true"]{background:var(--text);color:var(--ink);border-color:var(--text)}
+
+/* Formulários */
+.app .field{display:flex;flex-direction:column;gap:6px}
+.app .field label,.app .field legend{font-size:13px;font-weight:500;color:var(--text);padding:0}
+.app .field .help{font-size:12.5px;color:var(--muted)}
+.app .field .err{display:none;align-items:center;gap:6px;font-size:13px;color:var(--overdue)}
+.app .field.invalid .err{display:flex}
+.app .field.invalid input,.app .field.invalid textarea,.app .field.invalid .scale{border-color:var(--overdue)}
+.app input[type=text],.app input[type=search],.app input[type=email],.app input[type=password],.app input[type=date],.app textarea{width:100%;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--night);color:var(--text);font:inherit;font-size:15px;color-scheme:dark}
+.app textarea{min-height:96px;resize:vertical;line-height:1.5}
+.app fieldset{border:0;margin:0;padding:0;min-width:0}
+.app .form{display:flex;flex-direction:column;gap:20px}
+.app .actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
+
+/* Escala de nota 1 a 5 */
+.app .scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;border:1px solid transparent;border-radius:12px}
+.app .scale label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:72px;padding:8px 4px;border:1px solid var(--line-2);border-radius:10px;cursor:pointer;text-align:center}
+.app .scale input{position:absolute;opacity:0;pointer-events:none}
+.app .scale b{font-size:22px;font-weight:500;letter-spacing:-.02em}
+.app .scale span{font-size:11.5px;color:var(--muted);line-height:1.2}
+.app .scale label:hover{border-color:var(--text)}
+.app .scale input:checked+b{color:var(--ink)}
+.app .scale label:has(input:checked){background:var(--text);border-color:var(--text)}
+.app .scale label:has(input:checked) span{color:var(--ink)}
+.app .scale label:has(input:focus-visible){outline:2px solid var(--hot);outline-offset:2px}
+
+/* Avisos */
+.app .note{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);font-size:14px}
+.app .note.ok{border-color:color-mix(in srgb,var(--ok) 60%,transparent);background:color-mix(in srgb,var(--ok) 10%,var(--surface))}
+.app .note.bad{border-color:color-mix(in srgb,var(--overdue) 60%,transparent);background:color-mix(in srgb,var(--overdue) 10%,var(--surface))}
+.app .note .ico{margin-top:2px}
+.app .note.ok .ico{color:var(--ok)}
+.app .note.bad .ico{color:var(--overdue)}
+
+/* Detalhes, gráficos, trilha */
+.app dl.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:0 24px;margin:0}
+.app dl.facts div{padding:12px 0;border-top:1px solid var(--line)}
+.app dl.facts dt{font-size:12.5px;color:var(--muted)}
+.app dl.facts dd{margin:2px 0 0;font-size:15px}
+.app .bars{display:grid;gap:10px;align-items:end;height:200px}
+.app .bars>div{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.app .bars .v{font-size:16px;font-weight:500}
+.app .bars .b{background:var(--strong);border-radius:4px 4px 0 0}
+.app .bars .k{font-size:12px;color:var(--muted)}
+.app .quote{padding:14px 0;border-top:1px solid var(--line)}
+.app .quote:first-child{border-top:0;padding-top:0}
+.app .quote dt{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.app .quote dd{margin:0;font-size:15px}
+.app .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.app .step{padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+.app .step .n{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.1em;color:var(--muted)}
+.app .step b{display:block;font-size:17px;font-weight:500;margin:4px 0 2px}
+.app .step small{font-size:12.5px;color:var(--muted)}
+.app .step.done{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.app .step.now{border-color:var(--strong);background:color-mix(in srgb,var(--strong) 22%,var(--surface))}
+.app .money{font-size:28px;font-weight:500;letter-spacing:-.03em}
+.app .compare{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:stretch}
+.app .compare .arrow{display:flex;align-items:center;color:var(--muted)}
+.app .delta{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:500}
+.app .promo{display:flex;flex-direction:column;gap:12px}
+.app .promo .nm{font-size:20px;font-weight:600;letter-spacing:-.02em}
+.app .promo .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1px dashed var(--line-2)}
+
+/* Organização */
+.app .bubbles{position:relative;width:100%;max-width:340px;aspect-ratio:1;border:1px solid var(--line-2);border-radius:50%;margin:0 auto}
+.app .bubbles .bb{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:50%;text-align:center;font-size:13px}
+.app .bubbles .bb b{font-size:20px;font-weight:500}
+.app .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+/* Estados: carregando, vazio, erro */
+.app .skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--surface-2),#1d2742,var(--surface-2));background-size:200% 100%}
+@media(prefers-reduced-motion:no-preference){.app .skel{animation:skel 1.4s linear infinite}}
+@keyframes skel{to{background-position:-200% 0}}
+.app .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:28px 16px}
+.app .empty .ring{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:1px solid var(--line-2)}
+.app .empty .ring .ico{width:22px;height:22px}
+.app .empty p{margin:0;max-width:340px;color:var(--muted);font-size:14px}
+.app .empty strong{font-size:16px;font-weight:600}
+.app .spec{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+
+@media (max-width:720px){
+  .app .compare{grid-template-columns:1fr}
+  .app .compare .arrow{justify-content:center;transform:rotate(90deg)}
+  .app .track{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app .row .when{text-align:left;min-width:0}
+  .app .scale span{display:none}
+  .app .scale label{min-height:52px}
+}
+</style>
+<div class="switcher">
+  <span class="lbl2">Layout · Observatório v2</span>
+  <nav aria-label="Telas"><a class="tab" href="#entrada" data-for="entrada">Entrada</a><a class="tab" href="#painel" data-for="painel">Painel</a><a class="tab" href="#colaboradores" data-for="colaboradores">Colaboradores</a><a class="tab" href="#perfil" data-for="perfil">Perfil</a><a class="tab" href="#feedback" data-for="feedback">Registrar feedback</a><a class="tab" href="#promocao" data-for="promocao">Promoção</a><a class="tab" href="#organizacao" data-for="organizacao">Organização</a><a class="tab" href="#meu-espaco" data-for="meu-espaco">Meu espaço</a><a class="tab" href="#estados" data-for="estados">Estados</a></nav>
+</div>
+<section class="screen" id="tela-entrada" aria-label="Entrada">
+<div class="root" style="--ground: #0b2a8a; --night: #06070d; --strong: #1f58f2; --light: #eef5ff; --ink: #06122e; --text: #f3f8ff; --muted: #a8b9cf; --hot: #7fb4ff; --g1: #1f58f2; --alert: #ff6a3d; padding-bottom: 1px;">
+  <nav class="nav" aria-label="Principal" style="justify-content: space-between;">
+    <a href="#entrada" style="font-size: 16px; font-weight: 600; letter-spacing: -0.02em; text-transform: uppercase; text-decoration: none;">Internal's Job Site</a>
+    <span>Acesso interno</span>
+  </nav>
+  <section class="slide" style="background: var(--night);">
+    <div aria-hidden="true" style="position: absolute; inset: 0px;">
+      
+        <div style="position: absolute; left: 0%; top: 58%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 61.33%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 64.46%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 67.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 69.47%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 71.05%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 71.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 71.92%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 71.16%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 69.64%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 67.46%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 64.73%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 61.62%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 58.3%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 54.97%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 51.8%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 46.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 45.06%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 44.16%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 44.05%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 44.74%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 46.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 48.32%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 51.01%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 54.09%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 57.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 60.74%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 63.92%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 66.77%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 69.11%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 70.82%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 71.79%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 71.97%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 71.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 69.96%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 67.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 65.26%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 62.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 58.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 55.56%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 52.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 49.47%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 47.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.3;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 65%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 68.04%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 70.64%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 72.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 74.01%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 74.58%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 74.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 73.33%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 71.58%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 69.2%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 66.33%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 63.13%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 59.78%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 56.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 53.42%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 50.77%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 48.68%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 47.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 46.64%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 46.8%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 47.75%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 49.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 51.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 54.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 57.77%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 61.12%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 64.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 67.52%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 70.21%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 72.36%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 73.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 74.54%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 74.45%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 73.57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 71.95%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 69.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 66.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 63.72%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 60.39%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 57.07%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 53.95%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 51.21%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 49.01%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 47.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.34;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 71.56%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 73.99%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 75.8%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 76.89%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 77.19%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 76.7%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 75.42%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 73.45%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 70.89%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 67.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 64.62%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 61.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 58.03%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 55.08%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 52.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 50.73%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 49.58%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 49.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 49.63%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 50.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 52.75%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 55.26%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 58.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 61.48%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 64.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 68.09%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 71.07%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 73.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 75.53%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 76.75%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 77.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 76.84%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 75.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 73.85%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 71.39%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 68.45%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 65.22%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 61.87%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 58.59%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 55.58%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 53.01%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 51.02%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 49.73%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 49.21%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.39;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 77.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 78.85%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 79.68%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 79.72%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 78.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 77.44%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 75.26%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 72.53%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 69.42%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 66.1%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 62.77%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 59.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 56.8%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 54.51%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 52.86%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 51.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 51.85%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 52.54%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 54%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 56.12%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 58.81%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 61.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 65.2%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 68.54%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 71.72%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 74.57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 76.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 78.62%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 79.59%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 79.77%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 79.15%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 77.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 75.69%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 73.06%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 70%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 66.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 63.36%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 60.15%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 57.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 54.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 53.11%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 52.07%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 51.81%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 52.36%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.43;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 81.81%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 82.38%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 82.15%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 81.13%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 79.38%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 77%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 74.13%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 70.93%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 67.58%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 64.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 61.22%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 58.57%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 56.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 55.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 54.44%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 54.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 55.55%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 57.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 59.56%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 62.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 65.57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 68.92%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 72.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 75.32%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 78.01%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 80.16%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 81.63%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 82.34%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 82.25%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 81.37%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 79.75%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 77.47%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 74.68%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 71.52%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 68.19%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 64.87%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 61.75%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 59.01%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 56.81%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 55.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 54.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 54.51%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 55.32%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 56.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.47;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 84.99%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 84.5%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 83.22%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 81.25%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 78.69%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 75.69%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 72.42%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 69.07%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 65.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 62.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 60.4%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 58.53%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 57.38%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 57.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 58.63%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 60.55%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 63.06%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 66.03%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 69.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 72.63%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 75.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 78.87%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 81.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 83.33%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 84.55%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 85%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 84.64%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 83.51%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 81.65%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 79.19%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 76.25%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 73.02%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 69.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 66.39%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 63.38%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 60.81%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 58.82%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 57.53%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 57.01%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 57.29%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 58.36%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 60.15%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 62.57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.51;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 86.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 85.24%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 83.06%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 80.33%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 77.22%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 73.9%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 70.57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 67.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 64.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 62.31%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 60.66%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 59.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 59.65%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 60.34%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 61.8%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 63.92%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 66.61%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 69.69%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 73%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 76.34%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 79.52%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 82.37%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 84.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 86.42%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 87.39%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 87.57%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 86.95%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 85.56%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 83.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 80.86%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 77.8%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 74.51%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 71.16%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 67.95%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 65.07%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 62.68%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 60.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 59.87%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 59.61%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 60.16%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 61.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 63.5%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 66.09%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 69.11%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.56;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 87.18%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 84.8%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 81.93%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 78.73%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 75.38%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 72.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 69.02%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 66.37%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 64.28%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 62.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 62.24%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 62.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 63.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 65.03%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 67.36%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 70.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 73.37%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 76.72%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 80.03%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 83.12%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 85.81%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 87.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 89.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 90.14%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 90.05%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 89.17%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 87.55%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 85.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 82.48%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 79.32%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 75.99%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 72.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 69.55%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 66.81%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 64.61%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 63.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 62.29%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 62.31%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 63.12%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 64.68%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 66.9%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 69.66%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 72.79%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 76.11%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.6;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 86.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 83.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 80.22%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 76.87%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 73.63%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 70.68%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 68.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 66.33%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 65.18%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 64.8%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 65.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 66.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 68.35%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 70.86%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 73.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 77.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 80.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 83.69%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 86.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 89.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 91.13%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 92.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 92.8%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 92.44%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 91.31%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 89.45%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 86.99%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 84.05%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 80.82%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 77.47%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 74.19%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 71.18%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 68.61%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 66.62%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 65.33%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 64.81%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 65.09%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 66.16%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 67.95%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 70.37%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 73.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 76.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 79.83%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 83.12%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.64;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 85.02%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 81.7%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 78.37%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 75.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 72.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 70.11%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 68.46%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 67.56%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 67.45%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 68.14%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 69.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 71.72%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 74.41%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 77.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 80.8%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 84.14%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 87.32%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 90.17%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 92.51%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 94.22%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 95.19%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 95.37%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 94.75%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 93.36%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 91.29%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 88.66%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 85.6%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 82.31%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 78.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 75.75%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 72.87%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 70.48%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 68.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 67.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 67.41%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 67.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 69.28%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 71.3%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 73.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 76.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 80.19%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 83.54%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 86.77%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 89.69%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.69;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 83.18%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 79.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 76.82%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 74.17%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 72.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 70.68%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 70.04%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 70.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 71.15%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 72.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 75.16%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 78%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 81.17%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 84.52%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 87.83%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 90.92%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 93.61%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 39.53%; top: 95.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 41.86%; top: 97.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 44.19%; top: 97.94%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 97.85%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 96.97%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 95.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 93.07%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 90.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 87.12%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 83.79%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 80.47%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 77.35%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 74.61%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 72.41%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 70.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 70.09%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 70.11%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 70.92%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 72.48%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 74.7%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 77.46%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 80.59%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 83.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 87.24%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 90.39%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 93.16%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 100%; top: 95.42%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.73;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 81.43%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 78.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 74.13%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 72.98%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 72.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 73.03%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 74.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 76.15%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 78.66%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 81.63%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 84.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 88.23%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 91.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 32.56%; top: 94.47%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 34.88%; top: 97%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 37.21%; top: 98.93%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 97.25%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 94.79%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 91.85%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 88.62%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 85.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 81.99%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 78.98%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 76.41%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 74.42%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 73.13%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 72.61%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 72.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 73.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 75.75%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 78.17%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 81.07%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 84.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 87.63%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 90.92%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 93.02%; top: 93.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 95.35%; top: 96.58%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 97.67%; top: 98.63%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.77;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 80.2%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 77.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 76.26%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 75.36%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 75.25%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 75.94%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 77.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 79.52%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 82.21%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 85.29%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 88.6%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 91.94%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 27.91%; top: 95.12%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 30.23%; top: 97.97%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 96.46%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 93.4%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 90.11%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 86.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 83.55%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 80.67%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 78.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 76.51%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 75.47%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 75.21%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 75.76%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 77.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 79.1%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 81.69%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 84.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 87.99%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 91.34%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 88.37%; top: 94.57%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 90.7%; top: 97.49%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.81;"></div>
+      
+        <div style="position: absolute; left: 0%; top: 79.88%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 2.33%; top: 78.48%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 4.65%; top: 77.84%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 6.98%; top: 78%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 9.3%; top: 78.95%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 11.63%; top: 80.63%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 13.95%; top: 82.96%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 16.28%; top: 85.8%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 18.6%; top: 88.97%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 20.93%; top: 92.32%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 23.26%; top: 95.63%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 25.58%; top: 98.72%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 46.51%; top: 98.08%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 48.84%; top: 94.92%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 51.16%; top: 91.59%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 53.49%; top: 88.27%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 55.81%; top: 85.15%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 58.14%; top: 82.41%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 60.47%; top: 80.21%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 62.79%; top: 78.68%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 65.12%; top: 77.89%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 67.44%; top: 77.91%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 69.77%; top: 78.72%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 72.09%; top: 80.28%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 74.42%; top: 82.5%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 76.74%; top: 85.26%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 79.07%; top: 88.39%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 81.4%; top: 91.71%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 83.72%; top: 95.04%; width: 2px; height: 2px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+        <div style="position: absolute; left: 86.05%; top: 98.19%; width: 3px; height: 3px; border-radius: 50%; background: var(--strong); opacity: 0.86;"></div>
+      
+    </div>
+    <div style="position: relative;">
+      <h1 class="disp heat" style="font-size: clamp(56px, 12.5vw, 184px);">Enxergue quem já está aqui</h1>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 32px; margin-top: 48px;">
+        <p style="flex: 999 1 420px; max-width: 520px; margin: 0px; font-size: 21px; line-height: 1.35; letter-spacing: -0.005em;">Antes de procurar fora, descubra, desenvolva e promova o talento que a empresa já tem.</p>
+        <form class="panel" style="flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 20px; background: var(--night);">
+          <div style="font-size: 24px; line-height: 1.24; letter-spacing: -0.01em;">Entre na sua conta</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label class="lbl" for="email">E-mail corporativo</label>
+            <input id="email" type="email" placeholder="nome@empresa.com" style="height: 48px; box-sizing: border-box; padding: 0px 16px; background: transparent; color: var(--text); border: 1px solid var(--muted); font-family: inherit; font-size: 16px;">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label class="lbl" for="senha">Senha</label>
+            <input id="senha" type="password" placeholder="Sua senha" style="height: 48px; box-sizing: border-box; padding: 0px 16px; background: transparent; color: var(--text); border: 1px solid var(--muted); font-family: inherit; font-size: 16px;">
+          </div>
+          <a class="pill" href="#painel">Entrar</a>
+          <a href="#entrada" style="font-size: 14px; color: var(--muted); text-align: center;">Esqueci minha senha</a>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section class="slide" aria-label="Ciclo de feedback" style="background: var(--strong);">
+    <h2 class="disp" style="font-size: clamp(40px, 6.6vw, 96px); max-width: 1000px;">Um feedback a cada 6 meses</h2>
+    <p style="max-width: 520px; margin: 24px 0px 48px; font-size: 17px; line-height: 1.5;">O alerta chega antes do prazo, e cada conversa fica no histórico da pessoa.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 16px;">
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 0</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Admissão</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 6</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 1</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 12</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 2</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 18</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 3</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 24</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 4</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 30</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 5</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 36</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 6</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 42</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 7</span></span>
+        </div>
+      
+        <div class="ring" style="padding: 8px;">
+          <span style="font-size: 21px; font-weight: 500; letter-spacing: -0.02em;"><span class="sc-interp">Mês 48</span></span>
+          <span style="font-size: 13px; font-weight: 500; line-height: 1.3;"><span class="sc-interp">Feedback 8</span></span>
+        </div>
+      
+    </div>
+  </section>
+  <section class="slide" aria-label="Como funciona" style="background: var(--light); color: var(--ink);">
+    
+      <div class="rule" style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding: 24px 0px;">
+        <h2 class="disp" style="flex: 1 1 420px; font-size: clamp(44px, 7vw, 96px);"><span class="sc-interp">Enxergar</span></h2>
+        <p style="flex: 0 1 420px; margin: 0px; font-size: 17px; line-height: 1.5;"><span class="sc-interp">Cada pessoa com cargo, nível, time e área de estudo.</span></p>
+      </div>
+    
+      <div class="rule" style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding: 24px 0px;">
+        <h2 class="disp" style="flex: 1 1 420px; font-size: clamp(44px, 7vw, 96px);"><span class="sc-interp">Avaliar</span></h2>
+        <p style="flex: 0 1 420px; margin: 0px; font-size: 17px; line-height: 1.5;"><span class="sc-interp">Feedbacks com nota, entregas e pontos a desenvolver.</span></p>
+      </div>
+    
+      <div class="rule" style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding: 24px 0px;">
+        <h2 class="disp" style="flex: 1 1 420px; font-size: clamp(44px, 7vw, 96px);"><span class="sc-interp">Promover</span></h2>
+        <p style="flex: 0 1 420px; margin: 0px; font-size: 17px; line-height: 1.5;"><span class="sc-interp">Histórico de carreira para decisões mais justas.</span></p>
+      </div>
+    
+      <div class="rule" style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding: 24px 0px;">
+        <h2 class="disp" style="flex: 1 1 420px; font-size: clamp(44px, 7vw, 96px);"><span class="sc-interp">Recolocar</span></h2>
+        <p style="flex: 0 1 420px; margin: 0px; font-size: 17px; line-height: 1.5;"><span class="sc-interp">Talento realocado por dentro, antes de um desligamento.</span></p>
+      </div>
+    
+  </section>
+  <footer class="slide" style="background: var(--night); padding-bottom: 32px;">
+    <div class="disp heat" aria-hidden="true" style="font-size: 8.2vw; white-space: nowrap;">Internal's Job Site</div>
+    <div class="rule" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 32px; padding-top: 16px; font-size: 14px; color: var(--muted);">
+      <span>Carreira e desempenho para times internos</span>
+      <a href="#entrada">Política de privacidade</a>
+    </div>
+  </footer></div>
+</section>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.1 8.3l2 2 3.9-4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-due" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-overdue" viewBox="0 0 16 16"><path d="M8 1.9l6.4 11.4H1.6z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.2v3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".9" fill="currentColor"/></symbol>
+</svg>
+
+<!-- ===================== PAINEL ===================== -->
+<section class="screen app" id="tela-painel" aria-label="Painel" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel" aria-current="page">Painel</a><a href="#colaboradores">Colaboradores</a><a href="#organizacao">Organização</a><a href="#perfil">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow">6 de dezembro de 2026</p>
+      <h1>Painel</h1>
+      <p class="sub">12 feedbacks atrasados e 27 vencendo nos próximos 30 dias.</p>
+    </div>
+    <a class="btn ghost" href="#colaboradores">Ver todos os colaboradores</a>
+  </div>
+
+  <div class="grid kpis">
+    <div class="card kpi is-overdue">
+      <span class="lbl"><svg class="ico" style="color:var(--overdue)" aria-hidden="true"><use href="#i-overdue"/></svg>Atrasados</span>
+      <span class="num">12</span>
+      <span class="hint">Passaram do prazo de 6 meses</span>
+    </div>
+    <div class="card kpi">
+      <span class="lbl"><svg class="ico" style="color:var(--due)" aria-hidden="true"><use href="#i-due"/></svg>Vencem em 30 dias</span>
+      <span class="num">27</span>
+      <span class="hint">Já dá para agendar a conversa</span>
+    </div>
+    <div class="card kpi">
+      <span class="lbl"><svg class="ico" style="color:var(--ok)" aria-hidden="true"><use href="#i-ok"/></svg>Em dia</span>
+      <span class="num">209</span>
+      <span class="hint">Próximo prazo daqui a mais de 30 dias</span>
+    </div>
+    <div class="card kpi">
+      <span class="lbl">Colaboradores ativos</span>
+      <span class="num">248</span>
+      <span class="hint">Em 4 departamentos</span>
+    </div>
+  </div>
+
+  <div class="split">
+    <section class="card main" aria-labelledby="h-prox">
+      <div class="card-h"><h2 id="h-prox">Próximos feedbacks</h2><a href="#colaboradores">Ver todos</a></div>
+      <div class="rows">
+        <div class="row">
+          <span class="av" aria-hidden="true">BC</span>
+          <div class="who"><a href="#perfil">Bruno Costa</a><span>Analista de Dados Pleno · Dados</span></div>
+          <span class="st st-overdue"><svg aria-hidden="true"><use href="#i-overdue"/></svg>Atrasado</span>
+          <span class="when">Venceu há 14 dias</span>
+          <a class="btn ghost sm" href="#feedback">Registrar</a>
+        </div>
+        <div class="row">
+          <span class="av" aria-hidden="true">CM</span>
+          <div class="who"><a href="#perfil">Carla Mendes</a><span>Designer Sênior · Design</span></div>
+          <span class="st st-overdue"><svg aria-hidden="true"><use href="#i-overdue"/></svg>Atrasado</span>
+          <span class="when">Venceu há 6 dias</span>
+          <a class="btn ghost sm" href="#feedback">Registrar</a>
+        </div>
+        <div class="row">
+          <span class="av" aria-hidden="true">DA</span>
+          <div class="who"><a href="#perfil">Diego Alves</a><span>Desenvolvedor Júnior · Plataforma</span></div>
+          <span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span>
+          <span class="when">Em 5 dias</span>
+          <a class="btn ghost sm" href="#feedback">Registrar</a>
+        </div>
+        <div class="row">
+          <span class="av" aria-hidden="true">ER</span>
+          <div class="who"><a href="#perfil">Elisa Rocha</a><span>Executiva de Contas Plena · Contas</span></div>
+          <span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span>
+          <span class="when">Em 12 dias</span>
+          <a class="btn ghost sm" href="#feedback">Registrar</a>
+        </div>
+        <div class="row">
+          <span class="av" aria-hidden="true">AR</span>
+          <div class="who"><a href="#perfil">Ana Ribeiro</a><span>Desenvolvedora Plena · Plataforma</span></div>
+          <span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span>
+          <span class="when">Em 18 dias</span>
+          <a class="btn ghost sm" href="#feedback">Registrar</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card side" aria-labelledby="h-time">
+      <div class="card-h"><h2 id="h-time">Quem forma o time</h2><span class="small muted">por nível</span></div>
+      <div class="bars" role="img" aria-label="Júnior 92, Pleno 88, Sênior 51 e Especialista 17 pessoas" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+        <div><span class="v">92</span><div class="b" style="height:130px"></div><span class="k">Júnior</span></div>
+        <div><span class="v">88</span><div class="b" style="height:124px"></div><span class="k">Pleno</span></div>
+        <div><span class="v">51</span><div class="b" style="height:72px"></div><span class="k">Sênior</span></div>
+        <div><span class="v">17</span><div class="b" style="height:24px"></div><span class="k">Especialista</span></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="mt" aria-labelledby="h-sobe">
+    <div class="card-h" style="margin:24px 0 12px"><h2 id="h-sobe">Prontos para subir</h2><span class="small muted">Nota média alta e mais de 1 ano no nível</span></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div class="card promo">
+        <span class="eyebrow" style="margin:0">Plataforma</span>
+        <span class="nm">Ana Ribeiro</span>
+        <div class="meta"><span>Pleno para Sênior</span><span class="money" style="font-size:24px">4,6</span></div>
+        <div class="actions"><a class="btn sm" href="#promocao">Avaliar promoção</a><a class="btn ghost sm" href="#perfil">Ver perfil</a></div>
+      </div>
+      <div class="card promo">
+        <span class="eyebrow" style="margin:0">Suporte</span>
+        <span class="nm">Felipe Nunes</span>
+        <div class="meta"><span>Júnior para Pleno</span><span class="money" style="font-size:24px">4,7</span></div>
+        <div class="actions"><a class="btn sm" href="#promocao">Avaliar promoção</a><a class="btn ghost sm" href="#perfil">Ver perfil</a></div>
+      </div>
+      <div class="card promo">
+        <span class="eyebrow" style="margin:0">Plataforma</span>
+        <span class="nm">Helena Prado</span>
+        <div class="meta"><span>Sênior para Especialista</span><span class="money" style="font-size:24px">4,8</span></div>
+        <div class="actions"><a class="btn sm" href="#promocao">Avaliar promoção</a><a class="btn ghost sm" href="#perfil">Ver perfil</a></div>
+      </div>
+    </div>
+  </section>
+</main>
+</section>
+
+<!-- ===================== COLABORADORES ===================== -->
+<section class="screen app" id="tela-colaboradores" aria-label="Colaboradores" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel">Painel</a><a href="#colaboradores" aria-current="page">Colaboradores</a><a href="#organizacao">Organização</a><a href="#perfil">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow">248 pessoas ativas</p>
+      <h1>Colaboradores</h1>
+    </div>
+    <a class="btn" href="#colaboradores">Novo colaborador</a>
+  </div>
+
+  <div class="filters">
+    <div class="field" style="flex:1 1 300px">
+      <label for="busca">Buscar</label>
+      <input id="busca" type="search" placeholder="Nome, cargo ou área de estudo" autocomplete="off">
+    </div>
+    <div class="seg" role="group" aria-label="Filtrar por nível">
+      <button type="button" aria-pressed="true">Todos</button>
+      <button type="button" aria-pressed="false">Júnior</button>
+      <button type="button" aria-pressed="false">Pleno</button>
+      <button type="button" aria-pressed="false">Sênior</button>
+      <button type="button" aria-pressed="false">Especialista</button>
+    </div>
+  </div>
+
+  <div class="card tbl-wrap">
+    <table aria-label="Colaboradores">
+      <thead><tr><th scope="col">Nome</th><th scope="col">Cargo</th><th scope="col">Nível</th><th scope="col">Time</th><th scope="col">Admissão</th><th scope="col">Nota</th><th scope="col">Próximo feedback</th></tr></thead>
+      <tbody>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">BC</span><a href="#perfil">Bruno Costa</a></span></td><td class="muted">Analista de Dados</td><td><span class="lv">Pleno</span></td><td class="muted">Dados</td><td class="muted">out/2022</td><td>4,1</td><td><span class="next"><span class="st st-overdue"><svg aria-hidden="true"><use href="#i-overdue"/></svg>Atrasado</span><small>Venceu há 14 dias · 22/11/2026</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">CM</span><a href="#perfil">Carla Mendes</a></span></td><td class="muted">Designer</td><td><span class="lv">Sênior</span></td><td class="muted">Design</td><td class="muted">jan/2021</td><td>4,4</td><td><span class="next"><span class="st st-overdue"><svg aria-hidden="true"><use href="#i-overdue"/></svg>Atrasado</span><small>Venceu há 6 dias · 30/11/2026</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">DA</span><a href="#perfil">Diego Alves</a></span></td><td class="muted">Desenvolvedor</td><td><span class="lv">Júnior</span></td><td class="muted">Plataforma</td><td class="muted">jun/2026</td><td class="muted">Sem nota</td><td><span class="next"><span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span><small>Em 5 dias · 11/12/2026</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">ER</span><a href="#perfil">Elisa Rocha</a></span></td><td class="muted">Executiva de Contas</td><td><span class="lv">Pleno</span></td><td class="muted">Contas</td><td class="muted">nov/2023</td><td>3,9</td><td><span class="next"><span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span><small>Em 12 dias · 18/12/2026</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">AR</span><a href="#perfil">Ana Ribeiro</a></span></td><td class="muted">Desenvolvedora</td><td><span class="lv">Pleno</span></td><td class="muted">Plataforma</td><td class="muted">mar/2023</td><td>4,6</td><td><span class="next"><span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span><small>Em 18 dias · 24/12/2026</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">FN</span><a href="#perfil">Felipe Nunes</a></span></td><td class="muted">Analista de Suporte</td><td><span class="lv">Júnior</span></td><td class="muted">Suporte</td><td class="muted">fev/2024</td><td>4,7</td><td><span class="next"><span class="st st-ok"><svg aria-hidden="true"><use href="#i-ok"/></svg>Em dia</span><small>Em 74 dias · 18/02/2027</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">HP</span><a href="#perfil">Helena Prado</a></span></td><td class="muted">Arquiteta de Software</td><td><span class="lv">Sênior</span></td><td class="muted">Plataforma</td><td class="muted">jul/2019</td><td>4,8</td><td><span class="next"><span class="st st-ok"><svg aria-hidden="true"><use href="#i-ok"/></svg>Em dia</span><small>Em 96 dias · 12/03/2027</small></span></td></tr>
+        <tr><td><span class="name"><span class="av sm" aria-hidden="true">IT</span><a href="#perfil">Igor Tavares</a></span></td><td class="muted">Engenheiro de Dados</td><td><span class="lv">Especialista</span></td><td class="muted">Dados</td><td class="muted">set/2018</td><td>4,5</td><td><span class="next"><span class="st st-ok"><svg aria-hidden="true"><use href="#i-ok"/></svg>Em dia</span><small>Em 121 dias · 06/04/2027</small></span></td></tr>
+      </tbody>
+    </table>
+    <div class="empty" id="sem-resultado" hidden>
+      <span class="ring"><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg></span>
+      <strong>Ninguém encontrado</strong>
+      <p>Nenhuma pessoa corresponde à busca e ao nível escolhidos. Tente outro nome, cargo ou área de estudo.</p>
+      <button class="btn ghost sm" type="button" id="limpar-filtros">Limpar filtros</button>
+    </div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:14px" class="small muted">
+    <span id="contagem">Mostrando 8 pessoas nesta página</span>
+    <a href="#colaboradores">Próxima página</a>
+  </div>
+</main>
+</section>
+
+<!-- ===================== PERFIL ===================== -->
+<section class="screen app" id="tela-perfil" aria-label="Perfil" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel">Painel</a><a href="#colaboradores">Colaboradores</a><a href="#organizacao">Organização</a><a href="#perfil" aria-current="page">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div style="display:flex;align-items:center;gap:18px">
+      <span class="av lg" aria-hidden="true">AR</span>
+      <div>
+        <p class="eyebrow">Pleno · Plataforma · Engenharia</p>
+        <h1>Ana Ribeiro</h1>
+      </div>
+    </div>
+    <div class="actions"><a class="btn ghost" href="#promocao">Avaliar promoção</a><a class="btn" href="#feedback">Registrar feedback</a></div>
+  </div>
+
+  <div class="split">
+    <section class="card main" aria-label="Dados da pessoa">
+      <dl class="facts">
+        <div><dt>Cargo</dt><dd>Desenvolvedora Plena</dd></div>
+        <div><dt>Gestora</dt><dd>Helena Prado</dd></div>
+        <div><dt>Admissão</dt><dd>Março de 2023</dd></div>
+        <div><dt>Área de estudo</dt><dd>Engenharia de software</dd></div>
+        <div><dt>Especialização</dt><dd>Sistemas distribuídos</dd></div>
+        <div><dt>Time</dt><dd>Plataforma</dd></div>
+      </dl>
+    </section>
+    <section class="card side" aria-labelledby="h-prox-ana">
+      <div class="card-h" style="margin-bottom:10px"><h2 id="h-prox-ana">Próximo feedback</h2><span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span></div>
+      <div class="money" style="font-size:36px">Em 18 dias</div>
+      <p class="small muted" style="margin:4px 0 16px">Prazo em 24 de dezembro de 2026. Conta 6 meses a partir do último feedback, de 24 de junho.</p>
+      <a class="btn sm" href="#feedback">Registrar agora</a>
+    </section>
+  </div>
+
+  <div class="split mt">
+    <section class="card side" aria-labelledby="h-ciclo">
+      <div class="card-h"><h2 id="h-ciclo">Desempenho por ciclo</h2><span class="small muted">escala de 1 a 5</span></div>
+      <div class="bars" role="img" aria-label="Notas por semestre: 3,8, 4,1, 4,3, 4,4 e 4,6, em uma escala de 1 a 5" style="grid-template-columns:repeat(5,minmax(0,1fr))">
+        <div><span class="v">3,8</span><div class="b" style="height:106px"></div><span class="k">1º/24</span></div>
+        <div><span class="v">4,1</span><div class="b" style="height:115px"></div><span class="k">2º/24</span></div>
+        <div><span class="v">4,3</span><div class="b" style="height:120px"></div><span class="k">1º/25</span></div>
+        <div><span class="v">4,4</span><div class="b" style="height:123px"></div><span class="k">2º/25</span></div>
+        <div><span class="v">4,6</span><div class="b" style="height:129px"></div><span class="k">1º/26</span></div>
+      </div>
+    </section>
+    <section class="card main" aria-labelledby="h-ult">
+      <div class="card-h"><h2 id="h-ult">Último feedback</h2><span class="small muted">Por Helena Prado, em 24 de junho de 2026</span></div>
+      <dl style="margin:0">
+        <div class="quote"><dt>Entregas</dt><dd>Liderou a migração da API de pagamentos sem incidentes.</dd></div>
+        <div class="quote"><dt>Pontos fortes</dt><dd>Autonomia técnica e apoio constante às pessoas júnior.</dd></div>
+        <div class="quote"><dt>A desenvolver</dt><dd>Visão de arquitetura e comunicação com outras áreas.</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <div class="split mt">
+    <section class="card main" aria-labelledby="h-traj">
+      <div class="card-h"><h2 id="h-traj">Trajetória</h2></div>
+      <div class="rows">
+        <div class="row"><div class="who"><a href="#perfil" style="text-decoration:none">Desenvolvedora Plena</a><span>Promovida com a justificativa “Assumiu a migração de pagamentos”</span></div><span class="when">Desde janeiro de 2025</span></div>
+        <div class="row"><div class="who"><span style="font-size:15.5px;color:var(--text)">Desenvolvedora Júnior</span></div><span class="when">Mar/2023 a dez/2024</span></div>
+      </div>
+    </section>
+    <section class="card side" aria-labelledby="h-rem">
+      <div class="card-h"><h2 id="h-rem">Remuneração base</h2></div>
+      <div class="money">R$ 9.800,00</div>
+      <p class="small muted" style="margin:6px 0 0">Visível só para a pessoa e para administradores.</p>
+    </section>
+  </div>
+</main>
+</section>
+
+<!-- ===================== REGISTRAR FEEDBACK (novo) ===================== -->
+<section class="screen app" id="tela-feedback" aria-label="Registrar feedback" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel">Painel</a><a href="#colaboradores">Colaboradores</a><a href="#organizacao">Organização</a><a href="#perfil">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow"><a href="#perfil" style="text-decoration:none">Ana Ribeiro</a> · Desenvolvedora Plena · Plataforma</p>
+      <h1>Registrar feedback</h1>
+      <p class="sub">Ciclo do 2º semestre de 2026. O prazo vence em 24 de dezembro.</p>
+    </div>
+    <span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em 18 dias</span>
+  </div>
+
+  <div class="split">
+    <form class="card main form" id="form-feedback" novalidate>
+      <div class="note ok" id="fb-ok" role="status" hidden>
+        <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg>
+        <div><strong>Feedback registrado.</strong><br><span class="muted">O próximo da Ana fica para 6 de junho de 2027. Avisaremos 30 dias antes.</span><div class="actions" style="margin-top:10px"><a class="btn sm" href="#perfil">Voltar ao perfil</a><a class="btn ghost sm" href="#painel">Ir para o painel</a></div></div>
+      </div>
+      <div class="note bad" id="fb-bad" role="alert" hidden>
+        <svg class="ico" aria-hidden="true"><use href="#i-overdue"/></svg>
+        <div><strong>Faltam informações.</strong> Preencha os campos marcados para salvar.</div>
+      </div>
+
+      <div class="field" style="max-width:240px">
+        <label for="fb-data">Data da conversa</label>
+        <input id="fb-data" type="date" value="2026-12-06">
+      </div>
+
+      <fieldset class="field" id="f-nota">
+        <legend>Nota do ciclo</legend>
+        <div class="scale" role="radiogroup" aria-describedby="nota-help nota-err">
+          <label><input type="radio" name="nota" value="1"><b>1</b><span>Abaixo do esperado</span></label>
+          <label><input type="radio" name="nota" value="2"><b>2</b><span>Parcialmente</span></label>
+          <label><input type="radio" name="nota" value="3"><b>3</b><span>Dentro do esperado</span></label>
+          <label><input type="radio" name="nota" value="4"><b>4</b><span>Acima do esperado</span></label>
+          <label><input type="radio" name="nota" value="5"><b>5</b><span>Excepcional</span></label>
+        </div>
+        <span class="help" id="nota-help">Uma nota inteira por conversa. A média aparece no perfil.</span>
+        <span class="err" id="nota-err"><svg class="ico" aria-hidden="true"><use href="#i-overdue"/></svg>Escolha uma nota de 1 a 5.</span>
+      </fieldset>
+
+      <div class="field" id="f-entregas">
+        <label for="fb-entregas">Entregas do período</label>
+        <textarea id="fb-entregas" aria-describedby="ent-err" placeholder="O que a Ana entregou nestes 6 meses e qual foi o impacto"></textarea>
+        <span class="err" id="ent-err"><svg class="ico" aria-hidden="true"><use href="#i-overdue"/></svg>Descreva ao menos uma entrega.</span>
+      </div>
+      <div class="field">
+        <label for="fb-fortes">Pontos fortes <span class="muted" style="font-weight:400">(opcional)</span></label>
+        <textarea id="fb-fortes" placeholder="Comportamentos e habilidades que vale reconhecer"></textarea>
+      </div>
+      <div class="field">
+        <label for="fb-dev">Pontos a desenvolver <span class="muted" style="font-weight:400">(opcional)</span></label>
+        <textarea id="fb-dev" placeholder="O que combinar para o próximo ciclo"></textarea>
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit">Salvar feedback</button>
+        <a class="btn ghost" href="#perfil">Cancelar</a>
+      </div>
+    </form>
+
+    <aside class="side" aria-label="Contexto">
+      <section class="card">
+        <div class="card-h"><h2>Feedback anterior</h2><span class="small muted">24/06/2026</span></div>
+        <dl style="margin:0">
+          <div class="quote"><dt>Entregas</dt><dd>Liderou a migração da API de pagamentos sem incidentes.</dd></div>
+          <div class="quote"><dt>Pontos fortes</dt><dd>Autonomia técnica e apoio constante às pessoas júnior.</dd></div>
+          <div class="quote"><dt>A desenvolver</dt><dd>Visão de arquitetura e comunicação com outras áreas.</dd></div>
+        </dl>
+        <div class="note mt" style="font-size:13px"><svg class="ico" aria-hidden="true" style="color:var(--hot)"><use href="#i-info"/></svg><span>Comece retomando o ponto a desenvolver. Assim cada conversa continua a anterior.</span></div>
+      </section>
+    </aside>
+  </div>
+</main>
+</section>
+
+<!-- ===================== PROMOÇÃO (nova) ===================== -->
+<section class="screen app" id="tela-promocao" aria-label="Promoção" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel">Painel</a><a href="#colaboradores">Colaboradores</a><a href="#organizacao">Organização</a><a href="#perfil">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow"><a href="#perfil" style="text-decoration:none">Ana Ribeiro</a> · Plataforma</p>
+      <h1>Avaliar promoção</h1>
+      <p class="sub">Compare o cargo atual com o proposto e registre por que a mudança faz sentido.</p>
+    </div>
+  </div>
+
+  <div class="split">
+    <form class="main form" id="form-promo" novalidate>
+      <div class="note ok" id="pr-ok" role="status" hidden>
+        <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg>
+        <div><strong>Promoção registrada.</strong><br><span class="muted">Ana passa a Desenvolvedora Sênior na data de vigência. A mudança entra na trajetória dela.</span><div class="actions" style="margin-top:10px"><a class="btn sm" href="#perfil">Ver perfil</a></div></div>
+      </div>
+
+      <div class="compare">
+        <div class="card">
+          <p class="eyebrow">Atual</p>
+          <div class="nm" style="font-size:20px;font-weight:600">Desenvolvedora Plena</div>
+          <p class="small muted" style="margin:4px 0 14px">Nível 2 · desde janeiro de 2025 (1 ano e 11 meses)</p>
+          <div class="money">R$ 9.800,00</div>
+        </div>
+        <div class="arrow" aria-hidden="true"><svg class="ico" style="width:22px;height:22px"><use href="#i-arrow"/></svg></div>
+        <div class="card" style="border-color:var(--strong)">
+          <p class="eyebrow">Proposto</p>
+          <div class="nm" style="font-size:20px;font-weight:600">Desenvolvedora Sênior</div>
+          <p class="small muted" style="margin:4px 0 14px">Nível 3 · trilha de desenvolvimento de software</p>
+          <div class="money">R$ 15.400,00</div>
+          <span class="delta small">+ R$ 5.600,00 (+57%)</span>
+        </div>
+      </div>
+
+      <div class="card form">
+        <div class="field" style="max-width:240px">
+          <label for="pr-data">Data de vigência</label>
+          <input id="pr-data" type="date" value="2027-01-01">
+        </div>
+        <div class="field" id="f-just">
+          <label for="pr-just">Justificativa</label>
+          <textarea id="pr-just" aria-describedby="just-help just-err" placeholder="Ex.: Liderou a migração de pagamentos e já atua como referência técnica do time"></textarea>
+          <span class="help" id="just-help">Cite entregas e feedbacks que sustentam a decisão. Ela fica registrada no histórico da pessoa.</span>
+          <span class="err" id="just-err"><svg class="ico" aria-hidden="true"><use href="#i-overdue"/></svg>A justificativa é obrigatória.</span>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Registrar promoção</button>
+          <a class="btn ghost" href="#perfil">Cancelar</a>
+        </div>
+      </div>
+    </form>
+
+    <aside class="side" aria-label="Evidências">
+      <section class="card">
+        <div class="card-h"><h2>Evidências</h2></div>
+        <div class="rows">
+          <div class="row"><div class="who"><span style="font-size:15px;color:var(--text)">Nota média</span><span>5 últimos ciclos</span></div><span class="money" style="font-size:22px">4,6</span></div>
+          <div class="row"><div class="who"><span style="font-size:15px;color:var(--text)">Tendência</span><span>De 3,8 para 4,6 desde 2024</span></div><span class="delta small">Subindo</span></div>
+          <div class="row"><div class="who"><span style="font-size:15px;color:var(--text)">Feedbacks em dia</span><span>Nenhum atraso no histórico</span></div><span class="st st-ok"><svg aria-hidden="true"><use href="#i-ok"/></svg>Em dia</span></div>
+        </div>
+        <p class="small muted" style="margin:14px 0 0">Remuneração visível só para administradores.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+</section>
+
+<!-- ===================== ORGANIZAÇÃO ===================== -->
+<section class="screen app" id="tela-organizacao" aria-label="Organização" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel">Painel</a><a href="#colaboradores">Colaboradores</a><a href="#organizacao" aria-current="page">Organização</a><a href="#perfil">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow">4 departamentos · 10 times · 248 pessoas</p>
+      <h1>Organização</h1>
+    </div>
+    <a class="btn" href="#organizacao">Novo departamento</a>
+  </div>
+
+  <div class="split">
+    <section class="card side" aria-label="Pessoas por departamento">
+      <div class="bubbles" role="img" aria-label="Engenharia, 96 pessoas; Operações, 66; Comercial, 52; e Produto, 34">
+        <div class="bb" style="left:12%;top:10%;width:46%;background:var(--strong)">Engenharia<b>96</b></div>
+        <div class="bb" style="left:60%;top:20%;width:34%;background:#0b2a8a">Operações<b>66</b></div>
+        <div class="bb" style="left:18%;top:58%;width:30%;background:#0b2a8a">Comercial<b>52</b></div>
+        <div class="bb" style="left:55%;top:60%;width:26%;background:var(--strong)">Produto<b>34</b></div>
+      </div>
+    </section>
+    <section class="card main" aria-label="Departamentos e times">
+      <div class="rows">
+        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Engenharia</h2><span class="small muted">96 pessoas</span></div><div class="tags"><span class="lv">Plataforma</span><span class="lv">Dados</span><span class="lv">Mobile</span></div></div>
+        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Operações</h2><span class="small muted">66 pessoas</span></div><div class="tags"><span class="lv">Suporte</span><span class="lv">Financeiro</span><span class="lv">Pessoas</span></div></div>
+        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Comercial</h2><span class="small muted">52 pessoas</span></div><div class="tags"><span class="lv">Vendas</span><span class="lv">Contas</span></div></div>
+        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Produto</h2><span class="small muted">34 pessoas</span></div><div class="tags"><span class="lv">Design</span><span class="lv">Pesquisa</span></div></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="card mt" aria-labelledby="h-trilha">
+    <div class="card-h"><h2 id="h-trilha">Trilha de carreira · Desenvolvimento de software</h2><span class="small muted">Remuneração base visível só para administradores</span></div>
+    <div class="track">
+      <div class="step"><span class="n">NÍVEL 1</span><b>Júnior</b><small>38 pessoas</small><div class="money" style="font-size:20px;margin-top:10px">R$ 5.200,00</div></div>
+      <div class="step"><span class="n">NÍVEL 2</span><b>Pleno</b><small>31 pessoas</small><div class="money" style="font-size:20px;margin-top:10px">R$ 9.800,00</div></div>
+      <div class="step"><span class="n">NÍVEL 3</span><b>Sênior</b><small>20 pessoas</small><div class="money" style="font-size:20px;margin-top:10px">R$ 15.400,00</div></div>
+      <div class="step"><span class="n">NÍVEL 4</span><b>Especialista</b><small>7 pessoas</small><div class="money" style="font-size:20px;margin-top:10px">R$ 21.000,00</div></div>
+    </div>
+  </section>
+</main>
+</section>
+
+<!-- ===================== MEU ESPAÇO · visão do colaborador (nova) ===================== -->
+<section class="screen app" id="tela-meu-espaco" aria-label="Meu espaço" hidden>
+<header class="top">
+  <a class="brand" href="#meu-espaco">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#meu-espaco" aria-current="page">Meu espaço</a></nav>
+  <div class="me"><span class="small muted">Ana Ribeiro</span><span class="av sm" aria-hidden="true">AR</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Visão do colaborador</p>
+      <h1>Olá, Ana</h1>
+      <p class="sub">Aqui ficam seus feedbacks, sua trajetória e o que vem a seguir.</p>
+    </div>
+  </div>
+
+  <div class="split">
+    <section class="card main" aria-labelledby="h-me-prox">
+      <div class="card-h" style="margin-bottom:10px"><h2 id="h-me-prox">Sua próxima conversa</h2><span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span></div>
+      <div class="money" style="font-size:36px">Em 18 dias</div>
+      <p class="muted" style="margin:6px 0 16px">Até 24 de dezembro, com Helena Prado. Vale levar suas entregas do semestre e o que quer desenvolver.</p>
+      <div class="note" style="font-size:14px"><svg class="ico" aria-hidden="true" style="color:var(--hot)"><use href="#i-info"/></svg><span>Combinado da última conversa: <strong>visão de arquitetura e comunicação com outras áreas.</strong></span></div>
+    </section>
+    <section class="card side" aria-labelledby="h-me-rem">
+      <div class="card-h"><h2 id="h-me-rem">Sua remuneração base</h2></div>
+      <div class="money">R$ 9.800,00</div>
+      <p class="small muted" style="margin:6px 0 0">Desenvolvedora Plena · Nível 2. Só você e administradores veem este valor.</p>
+    </section>
+  </div>
+
+  <section class="card mt" aria-labelledby="h-me-trilha">
+    <div class="card-h"><h2 id="h-me-trilha">Sua trilha</h2><span class="small muted">Desenvolvimento de software</span></div>
+    <div class="track">
+      <div class="step done"><span class="n">NÍVEL 1</span><b>Júnior</b><small>Mar/2023 a dez/2024</small></div>
+      <div class="step now"><span class="n">NÍVEL 2 · ATUAL</span><b>Pleno</b><small>Desde janeiro de 2025</small></div>
+      <div class="step"><span class="n">NÍVEL 3</span><b>Sênior</b><small>Próximo passo</small></div>
+      <div class="step"><span class="n">NÍVEL 4</span><b>Especialista</b><small>&nbsp;</small></div>
+    </div>
+  </section>
+
+  <section class="card mt" aria-labelledby="h-me-hist">
+    <div class="card-h"><h2 id="h-me-hist">Seus feedbacks</h2><span class="small muted">5 conversas</span></div>
+    <div class="rows">
+      <div class="row"><div class="who"><span style="font-size:15.5px;color:var(--text)">1º semestre de 2026</span><span>Com Helena Prado · 24/06/2026</span></div><span class="money" style="font-size:20px">4,6</span></div>
+      <div class="row"><div class="who"><span style="font-size:15.5px;color:var(--text)">2º semestre de 2025</span><span>Com Helena Prado · 18/12/2025</span></div><span class="money" style="font-size:20px">4,4</span></div>
+      <div class="row"><div class="who"><span style="font-size:15.5px;color:var(--text)">1º semestre de 2025</span><span>Com Helena Prado · 20/06/2025</span></div><span class="money" style="font-size:20px">4,3</span></div>
+    </div>
+  </section>
+</main>
+</section>
+
+<!-- ===================== ESTADOS (novo) ===================== -->
+<section class="screen app" id="tela-estados" aria-label="Estados" hidden>
+<header class="top">
+  <a class="brand" href="#painel">Internal's Job Site</a>
+  <nav class="menu" aria-label="Principal"><a href="#painel">Painel</a><a href="#colaboradores">Colaboradores</a><a href="#organizacao">Organização</a><a href="#perfil">Perfil</a></nav>
+  <div class="me"><a class="btn sm" href="#feedback">Novo feedback</a><span class="av sm" title="Marina Lopes · RH" aria-label="Marina Lopes, administradora">ML</span></div>
+</header>
+<main class="wrap">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Referência de componentes</p>
+      <h1>Estados</h1>
+      <p class="sub">Como as telas se comportam enquanto carregam, quando não há dados e quando algo dá errado.</p>
+    </div>
+  </div>
+
+  <section class="card" aria-labelledby="h-st">
+    <div class="card-h"><h2 id="h-st">Status do feedback</h2><span class="small muted">Cor, ícone e texto juntos. Nunca só a cor.</span></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+      <div><span class="st st-ok"><svg aria-hidden="true"><use href="#i-ok"/></svg>Em dia</span><p class="small muted" style="margin:8px 0 0"><code>ok</code> · prazo a mais de 30 dias.</p></div>
+      <div><span class="st st-due"><svg aria-hidden="true"><use href="#i-due"/></svg>Vence em breve</span><p class="small muted" style="margin:8px 0 0"><code>due_soon</code> · prazo em até 30 dias.</p></div>
+      <div><span class="st st-overdue"><svg aria-hidden="true"><use href="#i-overdue"/></svg>Atrasado</span><p class="small muted" style="margin:8px 0 0"><code>overdue</code> · passou de 6 meses.</p></div>
+    </div>
+  </section>
+
+  <div class="grid mt" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+    <section class="card" aria-label="Carregando">
+      <p class="spec">Carregando · lista de feedbacks</p>
+      <div class="rows" aria-busy="true" aria-label="Carregando próximos feedbacks">
+        <div class="row"><span class="av" style="background:var(--surface-2)"></span><div class="who"><div class="skel" style="width:60%"></div><div class="skel" style="width:40%;margin-top:8px;height:10px"></div></div><div class="skel" style="width:90px;height:24px;border-radius:999px"></div></div>
+        <div class="row"><span class="av" style="background:var(--surface-2)"></span><div class="who"><div class="skel" style="width:50%"></div><div class="skel" style="width:35%;margin-top:8px;height:10px"></div></div><div class="skel" style="width:90px;height:24px;border-radius:999px"></div></div>
+        <div class="row"><span class="av" style="background:var(--surface-2)"></span><div class="who"><div class="skel" style="width:66%"></div><div class="skel" style="width:30%;margin-top:8px;height:10px"></div></div><div class="skel" style="width:90px;height:24px;border-radius:999px"></div></div>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Vazio">
+      <p class="spec">Vazio · nenhum feedback pendente</p>
+      <div class="empty">
+        <span class="ring" style="color:var(--ok)"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg></span>
+        <strong>Tudo em dia</strong>
+        <p>Nenhum feedback vence nos próximos 30 dias. Avisaremos aqui quando o próximo prazo se aproximar.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Erro">
+      <p class="spec">Erro · falha ao carregar</p>
+      <div class="empty">
+        <span class="ring" style="color:var(--overdue)"><svg class="ico" aria-hidden="true"><use href="#i-overdue"/></svg></span>
+        <strong>Não conseguimos carregar os dados</strong>
+        <p>A conexão com o servidor falhou. Seus registros estão salvos. Tente de novo em instantes.</p>
+        <button class="btn ghost sm" type="button"><svg class="ico" aria-hidden="true"><use href="#i-retry"/></svg>Tentar novamente</button>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Login inválido">
+      <p class="spec">Erro · login inválido</p>
+      <form class="form" novalidate onsubmit="return false">
+        <div class="note bad" role="alert"><svg class="ico" aria-hidden="true"><use href="#i-overdue"/></svg><div>E-mail ou senha incorretos. Confira os dados ou redefina sua senha.</div></div>
+        <div class="field"><label for="st-email">E-mail corporativo</label><input id="st-email" type="email" value="ana.ribeiro@empresa.com"></div>
+        <div class="field invalid"><label for="st-senha">Senha</label><input id="st-senha" type="password" value="12345678" aria-invalid="true"></div>
+        <div class="actions"><button class="btn" type="submit">Entrar</button><a class="btn ghost" href="#entrada">Esqueci minha senha</a></div>
+      </form>
+    </section>
+  </div>
+</main>
+</section>
+<script>
+(function(){
+  var ids=["entrada","painel","colaboradores","perfil","feedback","promocao","organizacao","meu-espaco","estados"];
+  function show(){
+    var h=(location.hash||'').slice(1); if(ids.indexOf(h)<0) h='entrada';
+    ids.forEach(function(id){var s=document.getElementById('tela-'+id); if(s) s.hidden=(id!==h);});
+    document.querySelectorAll('.tab').forEach(function(t){ if(t.dataset.for===h) t.setAttribute('aria-current','page'); else t.removeAttribute('aria-current'); });
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',show); show();
+  document.querySelectorAll('#tela-entrada form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();});});
+
+  // Colaboradores: filtro por nível + busca, com estado vazio
+  var sc=document.getElementById('tela-colaboradores');
+  if(sc){
+    var btns=[].slice.call(sc.querySelectorAll('.seg button'));
+    var rows=[].slice.call(sc.querySelectorAll('tbody tr'));
+    var busca=sc.querySelector('#busca'), vazio=sc.querySelector('#sem-resultado'), tabela=sc.querySelector('table'), count=sc.querySelector('#contagem');
+    var nivel='Todos';
+    function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');}
+    function apply(){
+      var q=norm(busca.value.trim()), n=0;
+      rows.forEach(function(r){
+        var lv=r.querySelector('.lv').textContent.trim();
+        var ok=(nivel==='Todos'||lv===nivel)&&(!q||norm(r.textContent).indexOf(q)>=0);
+        r.hidden=!ok; if(ok)n++;
+      });
+      vazio.hidden=n>0; tabela.hidden=n===0;
+      count.textContent=n===1?'Mostrando 1 pessoa nesta página':'Mostrando '+n+' pessoas nesta página';
+    }
+    btns.forEach(function(b){b.addEventListener('click',function(){
+      nivel=b.textContent.trim();
+      btns.forEach(function(o){o.setAttribute('aria-pressed',o===b?'true':'false');});
+      apply();
+    });});
+    busca.addEventListener('input',apply);
+    sc.querySelector('#limpar-filtros').addEventListener('click',function(){busca.value='';btns[0].click();busca.focus();});
+  }
+
+  // Registrar feedback: validação e confirmação
+  var ff=document.getElementById('form-feedback');
+  if(ff){
+    ff.addEventListener('submit',function(e){
+      e.preventDefault();
+      var nota=ff.querySelector('input[name="nota"]:checked');
+      var ent=ff.querySelector('#fb-entregas');
+      var fn=ff.querySelector('#f-nota'), fe=ff.querySelector('#f-entregas');
+      fn.classList.toggle('invalid',!nota);
+      fe.classList.toggle('invalid',!ent.value.trim());
+      ent.setAttribute('aria-invalid',ent.value.trim()?'false':'true');
+      var bad=!nota||!ent.value.trim();
+      ff.querySelector('#fb-bad').hidden=!bad;
+      ff.querySelector('#fb-ok').hidden=bad;
+      (bad?ff.querySelector('#fb-bad'):ff.querySelector('#fb-ok')).scrollIntoView({block:'center'});
+    });
+    ff.addEventListener('change',function(){ if(ff.querySelector('input[name="nota"]:checked')) ff.querySelector('#f-nota').classList.remove('invalid'); });
+    ff.querySelector('#fb-entregas').addEventListener('input',function(e){ if(e.target.value.trim()) ff.querySelector('#f-entregas').classList.remove('invalid'); });
+  }
+
+  // Promoção: justificativa obrigatória
+  var fp=document.getElementById('form-promo');
+  if(fp){
+    fp.addEventListener('submit',function(e){
+      e.preventDefault();
+      var j=fp.querySelector('#pr-just'), ok=!!j.value.trim();
+      fp.querySelector('#f-just').classList.toggle('invalid',!ok);
+      j.setAttribute('aria-invalid',ok?'false':'true');
+      fp.querySelector('#pr-ok').hidden=!ok;
+      if(ok) fp.querySelector('#pr-ok').scrollIntoView({block:'center'}); else j.focus();
+    });
+    fp.querySelector('#pr-just').addEventListener('input',function(e){ if(e.target.value.trim()) fp.querySelector('#f-just').classList.remove('invalid'); });
+  }
+})();
+</script>
+
+</body></html>

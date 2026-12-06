@@ -1,0 +1,20 @@
+version: "2"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - internaljobsite
+  exclusions:
+    paths:
+      - internal/store
+
+linters:
+  enable:
+    - gosec # SAST específico do Go
+  exclusions:
+    paths:
+      - internal/store

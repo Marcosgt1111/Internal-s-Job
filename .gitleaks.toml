@@ -1,0 +1,15 @@
+# Regras padrão do Gitleaks, ignorando só arquivos que nunca vão para o Git.
+# O .env tem os segredos locais e fica fora do Git; a esteira confere isso separadamente.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Arquivos locais, gerados ou de dependências"
+paths = [
+  '''(^|/)\.env$''',
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)coverage/''',
+  '''^reports/''',
+  '''^\.git/''',
+]

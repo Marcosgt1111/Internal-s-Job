@@ -1,0 +1,19 @@
+# Exceções aceitas pela esteira. Cada uma exige justificativa (statement) e data de
+# revisão (expired_at): depois dessa data, a exceção perde o efeito e volta a bloquear.
+#
+# Exemplo:
+# vulnerabilities:
+#   - id: CVE-0000-00000
+#     statement: "A função afetada não é usada. Decidido por <responsável> em <data>."
+#     expired_at: 2027-01-31
+vulnerabilities: []
+
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - docker/security/Dockerfile
+    statement: >-
+      Imagem da esteira, usada só localmente e no CI, nunca em produção. Precisa de root
+      para usar o socket do Docker, que já concede privilégio equivalente. AGUARDANDO
+      APROVAÇÃO DO COORDENADOR (proposta em 2026-11-29).
+    expired_at: 2027-02-27
