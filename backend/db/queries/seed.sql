@@ -17,9 +17,9 @@ ON CONFLICT (title, level) DO UPDATE SET base_salary_cents = EXCLUDED.base_salar
 RETURNING id;
 
 -- name: UpsertUser :one
-INSERT INTO users (email, role)
-VALUES ($1, $2)
-ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role
+INSERT INTO users (email, role, name)
+VALUES ($1, $2, $3)
+ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name
 RETURNING id;
 
 -- name: UpsertEmployee :one

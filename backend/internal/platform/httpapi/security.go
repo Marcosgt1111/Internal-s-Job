@@ -23,6 +23,26 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// maxBodyBytes limita o corpo das requisições: a API só recebe formulários pequenos em JSON.
+const maxBodyBytes = 64 << 10
+
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// sameOriginOnly recusa alterações (POST, PUT, DELETE...) iniciadas por outro site (CSRF).
+// O navegador informa a origem em Sec-Fetch-Site ou Origin, que a página não consegue forjar.
+func sameOriginOnly(next http.Handler) http.Handler {
+	protection := http.NewCrossOriginProtection()
+	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		WriteError(w, http.StatusForbidden, "cross_origin", "Requisição recusada: origem não permitida.")
+	}))
+	return protection.Handler(next)
+}
+
 // ClientIP devolve o IP de quem fez a requisição, para rate limit e auditoria.
 //
 // Com trustProxy (API atrás do nginx), usa o X-Real-IP: o nginx sempre sobrescreve esse

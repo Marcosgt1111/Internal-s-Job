@@ -45,22 +45,3 @@ a.brand-logo {
   align-items: center;
   text-decoration: none;
 }
-
-/* Página de entrada provisória (a Entrada completa chega na etapa 3) */
-.gate {
-  min-height: 100vh;
-  box-sizing: border-box;
-  padding: 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  text-align: center;
-  background: var(--ground);
-}
-.gate p {
-  margin: 0;
-  max-width: 420px;
-  color: var(--light);
-}

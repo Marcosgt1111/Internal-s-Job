@@ -3,7 +3,7 @@
 FROM node:24-slim AS node
 FROM docker:28-cli AS docker
 
-FROM golang:1.27
+FROM golang:1.27.5
 ARG TARGETARCH
 
 ARG TRIVY_VERSION=0.76.2

@@ -130,6 +130,13 @@ type Employee struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type LoginAttempt struct {
+	ID          int64
+	AccountHash []byte
+	Ip          *netip.Addr
+	AttemptedAt pgtype.Timestamptz
+}
+
 type PerformanceReview struct {
 	ID             int64
 	EmployeeID     int64
@@ -189,4 +196,5 @@ type User struct {
 	IsActive     bool
 	CreatedAt    pgtype.Timestamptz
 	UpdatedAt    pgtype.Timestamptz
+	Name         string
 }

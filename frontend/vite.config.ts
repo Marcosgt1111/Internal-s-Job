@@ -7,7 +7,11 @@ export default defineConfig({
     // Em Docker no Windows, os eventos de arquivo não chegam ao contêiner.
     watch: { usePolling: Boolean(process.env.VITE_USE_POLLING) },
     proxy: {
-      '/api': process.env.VITE_PROXY_TARGET ?? 'http://localhost:8000',
+      '/api': {
+        target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:8000',
+        // Mantém o Host do navegador, que a API compara com o Origin para recusar outros sites.
+        changeOrigin: false,
+      },
     },
   },
   test: {

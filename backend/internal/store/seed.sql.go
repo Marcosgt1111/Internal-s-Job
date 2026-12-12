@@ -185,19 +185,20 @@ func (q *Queries) UpsertTeam(ctx context.Context, arg UpsertTeamParams) (int64, 
 }
 
 const upsertUser = `-- name: UpsertUser :one
-INSERT INTO users (email, role)
-VALUES ($1, $2)
-ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role
+INSERT INTO users (email, role, name)
+VALUES ($1, $2, $3)
+ON CONFLICT (email) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name
 RETURNING id
 `
 
 type UpsertUserParams struct {
 	Email string
 	Role  UserRole
+	Name  string
 }
 
 func (q *Queries) UpsertUser(ctx context.Context, arg UpsertUserParams) (int64, error) {
-	row := q.db.QueryRow(ctx, upsertUser, arg.Email, arg.Role)
+	row := q.db.QueryRow(ctx, upsertUser, arg.Email, arg.Role, arg.Name)
 	var id int64
 	err := row.Scan(&id)
 	return id, err

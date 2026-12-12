@@ -34,3 +34,21 @@ func TestLoadRejectsInvalidTimezone(t *testing.T) {
 		t.Fatal("esperava erro com fuso inválido")
 	}
 }
+
+func TestTrustProxyIsOffUnlessConfigured(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/test")
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		t.Setenv("TRUST_PROXY_HEADERS", value)
+		cfg, err := Load()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.TrustProxy != want {
+			t.Fatalf("TRUST_PROXY_HEADERS=%q: TrustProxy = %v", value, cfg.TrustProxy)
+		}
+	}
+	t.Setenv("TRUST_PROXY_HEADERS", "talvez")
+	if _, err := Load(); err == nil {
+		t.Fatal("esperava erro com valor inválido")
+	}
+}

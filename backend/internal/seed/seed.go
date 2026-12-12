@@ -85,7 +85,10 @@ var leaders = map[string]string{
 }
 
 // adminEmail é um administrador sem cadastro de colaborador: avalia quem não tem líder.
-const adminEmail = "admin@empresa.example"
+const (
+	adminEmail = "admin@empresa.example"
+	adminName  = "Marina Lopes"
+)
 
 type positionKey struct {
 	title string
@@ -127,7 +130,9 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 		positionIDs[positionKey{p.title, p.level}] = id
 	}
 
-	adminID, err := q.UpsertUser(ctx, store.UpsertUserParams{Email: adminEmail, Role: store.UserRoleAdmin})
+	adminID, err := q.UpsertUser(ctx, store.UpsertUserParams{
+		Email: adminEmail, Role: store.UserRoleAdmin, Name: adminName,
+	})
 	if err != nil {
 		return 0, fmt.Errorf("admin: %w", err)
 	}
