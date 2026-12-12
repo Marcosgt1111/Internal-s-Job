@@ -1,0 +1,35 @@
+/* Tokens do layout Observatório. Tema escuro único, por escolha de produto. */
+:root {
+  color-scheme: dark;
+
+  /* Fundo e superfícies */
+  --night: #06070d;
+  --surface: #0d1322;
+  --surface-2: #141c31;
+  --ground: #0b2a8a;
+  --light: #eef5ff;
+
+  /* Linhas */
+  --line: rgba(243, 248, 255, 0.12);
+  --line-2: rgba(243, 248, 255, 0.24);
+
+  /* Marca e texto */
+  --strong: #1f58f2;
+  --strong-hover: #3a6ef5;
+  --hot: #7fb4ff;
+  --text: #f3f8ff;
+  --muted: #a8b9cf;
+  --ink: #06122e;
+
+  /* Status do ciclo de feedback: espelham ok, due_soon e overdue do backend */
+  --ok: #3ccf8e;
+  --due: #f5b83d;
+  --overdue: #ff6a3d;
+
+  /* Tipografia */
+  --font-sans: 'Asta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Movimento */
+  --e-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

@@ -337,28 +337,36 @@
     </div>
   </div>
 
-  <div class="split">
+  <div class="bt-scroll">
+    <div class="bt-stage" role="group" aria-label="Comparação entre o cargo atual e o proposto">
+      <div class="bt-side bt-left">
+        <div class="bt-top">
+          <p class="eyebrow">Atual · Nível 2</p>
+          <div class="bt-role">Desenvolvedora Plena</div>
+          <p class="small muted" style="margin:6px 0 0">Desde janeiro de 2025 (1 ano e 11 meses)</p>
+          <div class="bt-money">R$ 9.800,00</div>
+        </div>
+        <div class="bt-big" aria-hidden="true">Plena</div>
+      </div>
+      <div class="bt-side bt-right">
+        <div class="bt-top">
+          <p class="eyebrow">Proposto · Nível 3</p>
+          <div class="bt-role">Desenvolvedora Sênior</div>
+          <p class="small muted" style="margin:6px 0 0">Trilha de desenvolvimento de software</p>
+          <div class="bt-money">R$ 15.400,00</div>
+          <span class="bt-delta"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>+ R$ 5.600,00 (+57%)</span>
+        </div>
+        <div class="bt-big" aria-hidden="true">Sênior</div>
+      </div>
+      <span class="bt-knob" aria-hidden="true"><svg class="ico"><use href="#i-arrow"/></svg></span>
+    </div>
+  </div>
+
+  <div class="split mt">
     <form class="main form" id="form-promo" novalidate>
       <div class="note ok" id="pr-ok" role="status" hidden>
         <svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg>
         <div><strong>Promoção registrada.</strong><br><span class="muted">Ana passa a Desenvolvedora Sênior na data de vigência. A mudança entra na trajetória dela.</span><div class="actions" style="margin-top:10px"><a class="btn sm" href="#perfil">Ver perfil</a></div></div>
-      </div>
-
-      <div class="compare">
-        <div class="card">
-          <p class="eyebrow">Atual</p>
-          <div class="nm" style="font-size:20px;font-weight:600">Desenvolvedora Plena</div>
-          <p class="small muted" style="margin:4px 0 14px">Nível 2 · desde janeiro de 2025 (1 ano e 11 meses)</p>
-          <div class="money">R$ 9.800,00</div>
-        </div>
-        <div class="arrow" aria-hidden="true"><svg class="ico" style="width:22px;height:22px"><use href="#i-arrow"/></svg></div>
-        <div class="card" style="border-color:var(--strong)">
-          <p class="eyebrow">Proposto</p>
-          <div class="nm" style="font-size:20px;font-weight:600">Desenvolvedora Sênior</div>
-          <p class="small muted" style="margin:4px 0 14px">Nível 3 · trilha de desenvolvimento de software</p>
-          <div class="money">R$ 15.400,00</div>
-          <span class="delta small">+ R$ 5.600,00 (+57%)</span>
-        </div>
       </div>
 
       <div class="card form">
@@ -406,23 +414,33 @@
     <a class="btn" href="#organizacao">Novo departamento</a>
   </div>
 
-  <div class="split">
-    <section class="card side" aria-label="Pessoas por departamento">
+  <div class="zn">
+    <div class="zn-map">
       <div class="bubbles" role="img" aria-label="Engenharia, 96 pessoas; Operações, 66; Comercial, 52; e Produto, 34">
-        <div class="bb" style="left:12%;top:10%;width:46%;background:var(--strong)">Engenharia<b>96</b></div>
-        <div class="bb" style="left:60%;top:20%;width:34%;background:#0b2a8a">Operações<b>66</b></div>
-        <div class="bb" style="left:18%;top:58%;width:30%;background:#0b2a8a">Comercial<b>52</b></div>
-        <div class="bb" style="left:55%;top:60%;width:26%;background:var(--strong)">Produto<b>34</b></div>
+        <div class="bb is-active" data-zn="eng" style="left:12%;top:10%;width:46%;background:var(--strong)">Engenharia<b>96</b></div>
+        <div class="bb" data-zn="ops" style="left:60%;top:20%;width:34%;background:#0b2a8a">Operações<b>66</b></div>
+        <div class="bb" data-zn="com" style="left:18%;top:58%;width:30%;background:#0b2a8a">Comercial<b>52</b></div>
+        <div class="bb" data-zn="pro" style="left:55%;top:60%;width:26%;background:var(--strong)">Produto<b>34</b></div>
       </div>
-    </section>
-    <section class="card main" aria-label="Departamentos e times">
-      <div class="rows">
-        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Engenharia</h2><span class="small muted">96 pessoas</span></div><div class="tags"><span class="lv">Plataforma</span><span class="lv">Dados</span><span class="lv">Mobile</span></div></div>
-        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Operações</h2><span class="small muted">66 pessoas</span></div><div class="tags"><span class="lv">Suporte</span><span class="lv">Financeiro</span><span class="lv">Pessoas</span></div></div>
-        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Comercial</h2><span class="small muted">52 pessoas</span></div><div class="tags"><span class="lv">Vendas</span><span class="lv">Contas</span></div></div>
-        <div class="row" style="display:block"><div class="card-h" style="margin:0"><h2>Produto</h2><span class="small muted">34 pessoas</span></div><div class="tags"><span class="lv">Design</span><span class="lv">Pesquisa</span></div></div>
-      </div>
-    </section>
+    </div>
+    <ul class="zn-list" aria-label="Departamentos e times">
+      <li class="is-active" data-zn="eng">
+        <p class="eyebrow">96 pessoas · 3 times</p><h2>Engenharia</h2>
+        <ul class="zn-teams"><li><span>Plataforma</span><span>44 pessoas</span></li><li><span>Dados</span><span>30 pessoas</span></li><li><span>Mobile</span><span>22 pessoas</span></li></ul>
+      </li>
+      <li data-zn="ops">
+        <p class="eyebrow">66 pessoas · 3 times</p><h2>Operações</h2>
+        <ul class="zn-teams"><li><span>Suporte</span><span>31 pessoas</span></li><li><span>Financeiro</span><span>19 pessoas</span></li><li><span>Pessoas</span><span>16 pessoas</span></li></ul>
+      </li>
+      <li data-zn="com">
+        <p class="eyebrow">52 pessoas · 2 times</p><h2>Comercial</h2>
+        <ul class="zn-teams"><li><span>Vendas</span><span>33 pessoas</span></li><li><span>Contas</span><span>19 pessoas</span></li></ul>
+      </li>
+      <li data-zn="pro">
+        <p class="eyebrow">34 pessoas · 2 times</p><h2>Produto</h2>
+        <ul class="zn-teams"><li><span>Design</span><span>21 pessoas</span></li><li><span>Pesquisa</span><span>13 pessoas</span></li></ul>
+      </li>
+    </ul>
   </div>
 
   <section class="card mt" aria-labelledby="h-trilha">

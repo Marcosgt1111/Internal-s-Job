@@ -1,0 +1,8 @@
+/* ===== Logo ===== */
+.lg-str1{stroke:#FEFEFE;stroke-width:377.14;stroke-linecap:round;stroke-linejoin:round}
+.lg-str2{stroke:#FEFEFE;stroke-width:377.15;stroke-linecap:round;stroke-linejoin:round}
+.lg-str3,.lg-str0{stroke:#373435;stroke-width:251.42;stroke-linecap:round;stroke-linejoin:round}
+.lg-fil0{fill:none}.lg-fil9,.lg-fil1{fill:#FEFEFE}.lg-fil2,.lg-fil5{fill:#E7AC45}.lg-fil8{fill:#F4F4F2}.lg-fil10{fill:#E2E1DD}.lg-fil7{fill:#CA8643}.lg-fil4{fill:#5F5C64}.lg-fil3{fill:#48464B}.lg-fil6{fill:#3B3C3F}
+.logo{display:block;height:52px;width:auto;aspect-ratio:18042/9340;flex:none}
+.logo-xl{height:auto;width:min(64vw,620px)}
+a.brand-logo{display:inline-flex;align-items:center;text-decoration:none}

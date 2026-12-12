@@ -1,0 +1,20 @@
+/* Fontes servidas pelo próprio site (a CSP só aceita font-src 'self').
+   Os arquivos vêm dos pacotes Fontsource e entram no build com nome em hash.
+   Só o recorte latino, que cobre o português. */
+@font-face {
+  font-family: 'Asta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 800;
+  src: url('@fontsource-variable/asta-sans/files/asta-sans-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2')
+    format('woff2');
+}
