@@ -55,7 +55,7 @@ var today = time.Date(2026, 11, 17, 0, 0, 0, 0, time.UTC)
 func reset(t *testing.T) {
 	t.Helper()
 	_, err := pool.Exec(context.Background(), `TRUNCATE users, departments, teams, positions,
-		employees, performance_reviews, promotions, sessions, audit_log RESTART IDENTITY CASCADE`)
+		employees, performance_reviews, promotions, sessions, login_attempts, audit_log RESTART IDENTITY CASCADE`)
 	if err != nil {
 		t.Fatal(err)
 	}

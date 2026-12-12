@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
 	_ "time/tzdata" // fusos horários embutidos, para imagens sem /usr/share/zoneinfo
 )
@@ -14,6 +15,8 @@ type Config struct {
 	DatabaseURL string
 	HTTPAddr    string
 	Location    *time.Location
+	// TrustProxy: a API só é acessível pelo nginx, que define o X-Real-IP.
+	TrustProxy bool
 }
 
 func Load() (Config, error) {
@@ -31,6 +34,11 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("APP_TIMEZONE inválida: %w", err)
 	}
 	cfg.Location = location
+
+	cfg.TrustProxy, err = strconv.ParseBool(getenv("TRUST_PROXY_HEADERS", "false"))
+	if err != nil {
+		return Config{}, fmt.Errorf("TRUST_PROXY_HEADERS inválida: %w", err)
+	}
 
 	return cfg, nil
 }

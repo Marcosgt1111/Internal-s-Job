@@ -15,7 +15,8 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/02-create-app-role.sh:/docker-entrypoint-initdb.d/02-create-app-role.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Por TCP: na primeira subida, o PostgreSQL atende só pelo socket enquanto se prepara.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -43,6 +44,8 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
       HTTP_ADDR: ":8000"
       DATABASE_URL: ${DATABASE_URL:?defina no .env}
+      # A API só é acessível pelo nginx, que define o X-Real-IP.
+      TRUST_PROXY_HEADERS: "true"
     restart: unless-stopped
     depends_on:
       db:

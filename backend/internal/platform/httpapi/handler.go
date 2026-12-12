@@ -3,7 +3,6 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"time"
@@ -14,10 +13,18 @@ type Pinger interface {
 	Ping(ctx context.Context) error
 }
 
-func NewHandler(database Pinger, logger *slog.Logger) http.Handler {
+// Module registra as rotas de uma área da aplicação (contas, colaboradores...).
+type Module interface {
+	Register(mux *http.ServeMux)
+}
+
+func NewHandler(database Pinger, logger *slog.Logger, modules ...Module) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health(database, logger))
-	return securityHeaders(mux)
+	for _, module := range modules {
+		module.Register(mux)
+	}
+	return securityHeaders(sameOriginOnly(limitBody(mux)))
 }
 
 func health(database Pinger, logger *slog.Logger) http.HandlerFunc {
@@ -27,18 +34,12 @@ func health(database Pinger, logger *slog.Logger) http.HandlerFunc {
 
 		if err := database.Ping(ctx); err != nil {
 			logger.Warn("banco indisponível", "error", err)
-			writeJSON(w, http.StatusServiceUnavailable, map[string]string{
+			WriteJSON(w, http.StatusServiceUnavailable, map[string]string{
 				"status":   "error",
 				"database": "unavailable",
 			})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "ok"})
+		WriteJSON(w, http.StatusOK, map[string]string{"status": "ok", "database": "ok"})
 	}
-}
-
-func writeJSON(w http.ResponseWriter, status int, body any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
 }
