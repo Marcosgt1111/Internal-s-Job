@@ -1,0 +1,92 @@
+/* ===== Movimento (v3) =====
+   html[data-motion]: a pessoa não pediu "reduzir movimento". Liga entradas, sequência e destaque.
+   html[data-live]:   além disso, o navegador tem animação de scroll nativa (animation-timeline).
+   Sem os atributos, tudo abaixo fica desligado e a página aparece estática e completa. */
+@property --split{syntax:'<percentage>';inherits:true;initial-value:50%}
+:root{--e-out:cubic-bezier(.22,1,.36,1);--sw-h:0px}
+
+/* Entrada em cena: surge ao entrar na tela, em sequência (--i) */
+html[data-motion] [data-m]{opacity:0;translate:0 22px;transition:opacity .7s var(--e-out),translate .8s var(--e-out);transition-delay:calc(var(--i,0) * 70ms)}
+html[data-motion] [data-m="side"]{translate:36px 0}
+html[data-motion] [data-m].is-in{opacity:1;translate:0 0}
+
+/* Menu das telas internas: fica preso no topo, recolhe ao descer e volta ao subir */
+.app .top{position:sticky;top:var(--sw-h);z-index:5;background:var(--night);transition:translate .35s var(--e-out)}
+.app .top.is-hidden{translate:0 -110%}
+
+/* Degradê que atravessa o texto enquanto a linha cruza a tela (lista de nomes do template) */
+html[data-live] .sweep{background-image:linear-gradient(90deg,var(--sw-on,currentColor) 0 42%,var(--sw-hot,#7fb4ff) 50%,var(--sw-off,rgba(127,127,127,.35)) 58% 100%);background-size:240% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sweep linear both;animation-timeline:view();animation-range:entry 20% cover 36%}
+@keyframes sweep{to{background-position:0 0}}
+#tela-entrada .sweep{--sw-on:#06122e;--sw-hot:#1f58f2;--sw-off:rgba(6,18,46,.22)}
+.app .sweep{--sw-on:#f3f8ff;--sw-hot:#7fb4ff;--sw-off:rgba(168,185,207,.4)}
+
+/* ---------- Entrada: efeitos completos ---------- */
+/* overflow:hidden criaria uma área de rolagem própria e congelaria as animações de scroll; clip recorta sem isso */
+html[data-live] #tela-entrada .slide{overflow:clip}
+html[data-motion] #tela-entrada .hero-t{animation:hero-in 1.1s var(--e-out) both}
+@keyframes hero-in{from{opacity:0;translate:0 48px;letter-spacing:.02em}}
+html[data-live] #tela-entrada .hero-x{animation:hero-out linear both;animation-timeline:view();animation-range:exit 0% exit 90%;transform-origin:0 50%}
+@keyframes hero-out{to{translate:0 -70px;scale:1.06;opacity:.25}}
+html[data-live] #tela-entrada .dots{animation:dots-zoom linear both;animation-timeline:view();animation-range:exit 0% exit 100%;transform-origin:50% 75%}
+@keyframes dots-zoom{to{scale:1.5;opacity:.35}}
+
+/* Anéis do ciclo acendem um a um conforme a seção atravessa a tela */
+html[data-live] #tela-entrada .rings>.ring{animation:ring-on linear both;animation-timeline:view();animation-range:cover calc(8% + var(--i,0) * 4%) cover calc(22% + var(--i,0) * 4%)}
+@keyframes ring-on{from{opacity:.25;scale:.78;background:transparent}to{opacity:1;scale:1;background:#06070d}}
+
+/* Rodapé: anéis concêntricos que se abrem */
+#tela-entrada .ft-rings{position:absolute;right:-6%;top:50%;width:min(70vw,720px);aspect-ratio:1;translate:0 -50%;pointer-events:none}
+#tela-entrada .ft-rings span{position:absolute;inset:calc(var(--i) * 12%);border:1px solid rgba(243,248,255,.22);border-radius:50%}
+html[data-motion] #tela-entrada .ft-rings span{scale:.35;opacity:0;transition:scale 1.4s var(--e-out),opacity 1.2s var(--e-out);transition-delay:calc(var(--i) * 140ms)}
+html[data-motion] #tela-entrada .ft-rings.is-in span{scale:1;opacity:1}
+
+/* ---------- Promoção: tela dividida "atual × proposto" ---------- */
+.app .bt-stage{position:relative;display:grid;grid-template-columns:var(--split) minmax(0,1fr);height:min(70svh,600px);min-height:440px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.app .bt-side{position:relative;min-width:0;padding:clamp(20px,3vw,36px);display:flex;flex-direction:column;justify-content:space-between;gap:20px;overflow:hidden}
+.app .bt-left{background:var(--surface)}
+.app .bt-right{background:var(--strong)}
+.app .bt-right .eyebrow,.app .bt-right .muted{color:rgba(243,248,255,.82)}
+.app .bt-role{font-size:clamp(20px,2.2vw,28px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.app .bt-money{font-size:clamp(26px,3.2vw,40px);font-weight:500;letter-spacing:-.03em;line-height:1.1;margin-top:14px;white-space:nowrap}
+.app .bt-big{font-size:clamp(48px,9.5vw,136px);font-weight:600;letter-spacing:-.055em;line-height:.86;text-transform:uppercase;white-space:nowrap}
+.app .bt-left .bt-big{color:rgba(243,248,255,.28)}
+.app .bt-delta{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--night);color:var(--ok);font-weight:500;font-size:14px;white-space:nowrap}
+.app .bt-knob{position:absolute;left:var(--split);top:50%;translate:-50% -50%;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--night);border:1px solid var(--line-2);z-index:2}
+.app .bt-knob .ico{width:22px;height:22px}
+@media (min-width:721px){
+  html[data-live] .app .bt-scroll{height:calc(min(70svh,600px) + 75svh);view-timeline:--bt}
+  html[data-live] .app .bt-stage{position:sticky;top:calc(var(--sw-h) + 72px);animation:bt-split linear both;animation-timeline:--bt;animation-range:contain 0% contain 85%}
+  html[data-live] .app .bt-delta{animation:bt-pop linear both;animation-timeline:--bt;animation-range:contain 40% contain 80%}
+  html[data-live] .app .bt-left .bt-top{animation:bt-dim linear both;animation-timeline:--bt;animation-range:contain 20% contain 85%}
+}
+@keyframes bt-split{to{--split:34%}}
+@keyframes bt-pop{from{opacity:0;translate:0 16px}}
+@keyframes bt-dim{to{opacity:.6}}
+@media (max-width:720px){
+  .app .bt-stage{grid-template-columns:1fr;height:auto;min-height:0}
+  .app .bt-knob{display:none}
+  .app .bt-big{font-size:clamp(44px,17vw,88px)}
+}
+
+/* ---------- Organização: mapa fixo, lista que rola e acende cada círculo ---------- */
+.app .zn{display:grid;grid-template-columns:minmax(240px,380px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.app .zn-map{position:sticky;top:calc(var(--sw-h) + 84px)}
+.app .zn-list{list-style:none;margin:0;padding:0}
+.app .zn-list>li{padding:28px 0;border-top:1px solid var(--line)}
+.app .zn-list>li:first-child{border-top:0;padding-top:0}
+.app .zn-list h2{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.03em;text-transform:uppercase}
+.app .zn-teams{list-style:none;margin:16px 0 0;padding:0;max-width:520px}
+.app .zn-teams li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.app .zn-teams li span:last-child{color:var(--muted)}
+.app .bubbles .bb{transition:opacity .45s var(--e-out),scale .45s var(--e-out),outline-color .45s;outline:2px solid transparent;outline-offset:5px}
+@media (min-width:721px){
+  html[data-motion] .app .zn-list>li{min-height:46svh;opacity:.4;transition:opacity .45s var(--e-out)}
+  html[data-motion] .app .zn-list>li.is-active{opacity:1}
+  html[data-motion] .app .zn-list{padding-bottom:12svh}
+  html[data-motion] .app .bubbles .bb{opacity:.38}
+  html[data-motion] .app .bubbles .bb.is-active{opacity:1;scale:1.07;outline-color:var(--text)}
+}
+@media (max-width:720px){
+  .app .zn{grid-template-columns:1fr}
+  .app .zn-map{position:static}
+}
