@@ -1,0 +1,199 @@
+package employees
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/reviews"
+	"internaljobsite/internal/store"
+)
+
+type Service struct {
+	pool     *pgxpool.Pool
+	queries  *store.Queries
+	location *time.Location
+}
+
+func NewService(pool *pgxpool.Pool, location *time.Location) *Service {
+	return &Service{pool: pool, queries: store.New(pool), location: location}
+}
+
+// list devolve as pessoas que viewer pode ver, com o prazo mais urgente primeiro.
+func (s *Service) list(ctx context.Context, viewer Viewer) ([]employeeSummary, error) {
+	rows, err := s.queries.ListEmployees(ctx, store.ListEmployeesParams{
+		IsAdmin: viewer.IsAdmin, ViewerEmployeeID: viewer.EmployeeID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("listar colaboradores: %w", err)
+	}
+	today := s.today()
+	list := make([]employeeSummary, len(rows))
+	for i, row := range rows {
+		list[i] = employeeSummary{
+			ID: row.ID, Name: row.FullName, Title: row.Title, Level: row.Level, Team: textOrNil(row.TeamName),
+			StudyArea: row.StudyArea, HireDate: httpapi.Date(row.HireDate.Time), IsActive: row.IsActive,
+			NextFeedback: nextFeedbackFor(row.HireDate, row.LastReviewDate, today),
+		}
+		if row.LastReviewDate.Valid {
+			average := math.Round(row.AverageScore*10) / 10
+			list[i].AverageScore = &average
+		}
+	}
+	// A consulta já vem em ordem de nome, que decide os empates.
+	slices.SortStableFunc(list, func(a, b employeeSummary) int {
+		return cmp.Compare(a.NextFeedback.DaysUntilDue, b.NextFeedback.DaysUntilDue)
+	})
+	return list, nil
+}
+
+// profile devolve uma pessoa que viewer pode ver. Salário e dados da conta só vão para
+// administradores.
+func (s *Service) profile(ctx context.Context, viewer Viewer, id int64) (profile, error) {
+	row, err := s.queries.GetEmployee(ctx, store.GetEmployeeParams{
+		ID: id, IsAdmin: viewer.IsAdmin, ViewerEmployeeID: viewer.EmployeeID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return profile{}, ErrNotFound
+	}
+	if err != nil {
+		return profile{}, fmt.Errorf("buscar colaborador: %w", err)
+	}
+	reviewRows, err := s.queries.ListEmployeeReviews(ctx, id)
+	if err != nil {
+		return profile{}, fmt.Errorf("listar feedbacks: %w", err)
+	}
+	promotions, err := s.queries.ListEmployeePromotions(ctx, id)
+	if err != nil {
+		return profile{}, fmt.Errorf("listar promoções: %w", err)
+	}
+
+	result := profile{
+		ID: row.ID, Name: row.FullName, Title: row.Title, Level: row.Level, Team: textOrNil(row.TeamName),
+		Department: textOrNil(row.DepartmentName), HireDate: httpapi.Date(row.HireDate.Time),
+		StudyArea: row.StudyArea, Specialization: row.Specialization, IsActive: row.IsActive,
+		Reviews: make([]review, len(reviewRows)), Career: careerOf(row, promotions),
+	}
+	if row.LeaderID.Int64 != row.ID {
+		result.Leader = textOrNil(row.LeaderName)
+	}
+	for i, r := range reviewRows {
+		result.Reviews[i] = review{
+			ID: r.ID, Date: httpapi.Date(r.ReviewDate.Time), Score: r.Score, Reviewer: r.ReviewerName,
+			Deliveries: r.Deliveries, Strengths: r.Strengths, Improvements: r.Improvements,
+		}
+	}
+	var lastReview pgtype.Date
+	if len(reviewRows) > 0 {
+		lastReview = reviewRows[0].ReviewDate
+	}
+	result.NextFeedback = nextFeedbackFor(row.HireDate, lastReview, s.today())
+
+	if viewer.IsAdmin {
+		hasHistory := len(reviewRows) > 0 || len(promotions) > 0
+		if result.Admin, err = s.adminProfile(ctx, row, hasHistory); err != nil {
+			return profile{}, err
+		}
+	}
+	return result, nil
+}
+
+func (s *Service) adminProfile(ctx context.Context, row store.GetEmployeeRow, hasHistory bool) (*adminProfile, error) {
+	salary, err := s.queries.GetEmployeeSalary(ctx, row.ID)
+	if err != nil {
+		return nil, fmt.Errorf("buscar salário: %w", err)
+	}
+	teams, err := s.queries.ListTeamsLedBy(ctx, row.ID)
+	if err != nil {
+		return nil, fmt.Errorf("listar times liderados: %w", err)
+	}
+	admin := &adminProfile{
+		UserID: row.UserID, Email: row.Email, HasPassword: row.HasPassword, BaseSalaryCents: salary,
+		TeamID: idOrNil(row.TeamID), PositionID: row.PositionID, CanChangePosition: !hasHistory,
+		LeadsTeams: make([]idName, len(teams)),
+	}
+	for i, team := range teams {
+		admin.LeadsTeams[i] = idName{ID: team.ID, Name: team.Name}
+	}
+	return admin, nil
+}
+
+// options devolve os times e cargos do formulário, sem os salários.
+func (s *Service) options(ctx context.Context) (optionsResponse, error) {
+	teams, err := s.queries.ListTeamOptions(ctx)
+	if err != nil {
+		return optionsResponse{}, fmt.Errorf("listar times: %w", err)
+	}
+	positions, err := s.queries.ListPositionOptions(ctx)
+	if err != nil {
+		return optionsResponse{}, fmt.Errorf("listar cargos: %w", err)
+	}
+	options := optionsResponse{
+		Teams: make([]teamOption, len(teams)), Positions: make([]positionOption, len(positions)),
+	}
+	for i, team := range teams {
+		options.Teams[i] = teamOption{ID: team.ID, Name: team.Name, Department: team.DepartmentName}
+	}
+	for i, p := range positions {
+		options.Positions[i] = positionOption{ID: p.ID, Title: p.Title, Level: p.Level}
+	}
+	return options, nil
+}
+
+// careerOf monta a trajetória, do cargo atual ao da admissão.
+func careerOf(row store.GetEmployeeRow, promotions []store.ListEmployeePromotionsRow) []careerStep {
+	steps := make([]careerStep, 0, len(promotions)+1)
+	var until *httpapi.Date
+	for _, p := range promotions {
+		steps = append(steps, careerStep{
+			Title: p.NewTitle, Level: p.NewLevel, Since: httpapi.Date(p.EffectiveDate.Time), Until: until,
+			Justification: p.Justification,
+		})
+		dayBefore := httpapi.Date(p.EffectiveDate.Time.AddDate(0, 0, -1))
+		until = &dayBefore
+	}
+	first := careerStep{Title: row.Title, Level: row.Level, Since: httpapi.Date(row.HireDate.Time), Until: until}
+	if len(promotions) > 0 {
+		oldest := promotions[len(promotions)-1]
+		first.Title, first.Level = oldest.OldTitle, oldest.OldLevel
+	}
+	return append(steps, first)
+}
+
+func nextFeedbackFor(hireDate, lastReview pgtype.Date, today time.Time) nextFeedback {
+	var last *time.Time
+	if lastReview.Valid {
+		last = &lastReview.Time
+	}
+	alert := reviews.AlertFor(hireDate.Time, last, today)
+	return nextFeedback{
+		DueDate: httpapi.Date(alert.DueDate), Status: alert.Status, DaysUntilDue: alert.DaysUntilDue,
+	}
+}
+
+func (s *Service) today() time.Time {
+	return reviews.DateOf(time.Now().In(s.location))
+}
+
+func textOrNil(text pgtype.Text) *string {
+	if !text.Valid {
+		return nil
+	}
+	return &text.String
+}
+
+func idOrNil(id pgtype.Int8) *int64 {
+	if !id.Valid {
+		return nil
+	}
+	return &id.Int64
+}

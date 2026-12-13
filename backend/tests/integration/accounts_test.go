@@ -13,8 +13,10 @@ import (
 	"net/http/httptest"
 	"sync"
 	"testing"
+	"time"
 
 	"internaljobsite/internal/accounts"
+	"internaljobsite/internal/employees"
 	"internaljobsite/internal/platform/httpapi"
 )
 
@@ -30,7 +32,9 @@ func newAccounts(t *testing.T) (*accounts.Service, http.Handler) {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	return service, httpapi.NewHandler(pool, logger, accounts.NewHandler(service, logger, true))
+	handler := accounts.NewHandler(service, logger, true)
+	people := employees.NewHandler(employees.NewService(pool, time.UTC), handler, logger)
+	return service, httpapi.NewHandler(pool, logger, handler, people)
 }
 
 func setPassword(t *testing.T, userID int64) {
@@ -243,10 +247,9 @@ func TestLoginLimitsAttacksSpreadOverAddressesAndAccounts(t *testing.T) {
 
 func TestSessionEnds(t *testing.T) {
 	cases := map[string]string{
-		"30 minutos sem uso":    `UPDATE sessions SET last_seen_at = now() - interval '31 minutes'`,
-		"8 horas no total":      `UPDATE sessions SET created_at = now() - interval '9 hours', expires_at = now() - interval '1 hour'`,
-		"usuário desativado":    `UPDATE users SET is_active = false`,
-		"colaborador desligado": `UPDATE employees SET is_active = false`,
+		"30 minutos sem uso": `UPDATE sessions SET last_seen_at = now() - interval '31 minutes'`,
+		"8 horas no total":   `UPDATE sessions SET created_at = now() - interval '9 hours', expires_at = now() - interval '1 hour'`,
+		"usuário desativado": `UPDATE users SET is_active = false`,
 	}
 	for name, sql := range cases {
 		t.Run(name, func(t *testing.T) {

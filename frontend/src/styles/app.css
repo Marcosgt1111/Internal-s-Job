@@ -167,3 +167,39 @@
 .app .link-card input{font-family:var(--font-mono);font-size:13px}
 .app .copy-status{margin:0}
 .app .copy-status:empty{margin-top:-20px}
+
+/* Telas Colaboradores e Perfil */
+.app .list-count{margin:14px 0 0}
+.app .split .card-h{flex-wrap:wrap;gap:4px 12px}
+.app .person{display:flex;align-items:center;gap:18px;min-width:0}
+.app .person h1,.app dl.facts dd{overflow-wrap:anywhere}
+.app .money{font-size:28px;font-weight:500;letter-spacing:-.03em}
+.app .money.big{font-size:36px}
+.app .bars{display:grid;gap:10px;align-items:end;height:200px}
+.app .bars>div{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.app .bars .v{font-size:16px;font-weight:500}
+.app .bars .b{background:var(--strong);border-radius:4px 4px 0 0}
+.app .bars .k{font-size:12px;color:var(--muted)}
+.app .quotes{margin:0}
+.app .quote{padding:14px 0;border-top:1px solid var(--line)}
+.app .quote:first-child{border-top:0;padding-top:0}
+.app .quote dt{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.app .quote dd{margin:0;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.app .row .who strong{display:block;font-size:15.5px;font-weight:400}
+.app .older{padding-top:14px;border-top:1px solid var(--line)}
+.app .older h3{margin:0 0 4px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.app .older details+details{border-top:1px solid var(--line)}
+.app .older summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:12px 0;cursor:pointer}
+.app .older summary::before{content:"+";width:10px;color:var(--muted)}
+.app .older details[open] summary::before{content:"–"}
+.app .older summary span:last-child{margin-left:auto}
+.app .older summary:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+.app .older .quotes{padding:4px 0 8px 24px}
+.app select:disabled{opacity:.6;cursor:not-allowed}
+
+/* Janela de confirmação */
+.app .dialog{width:min(480px,calc(100vw - 32px));margin:auto;color:var(--text)}
+.app .dialog::backdrop{background:rgb(0 0 0 / .6)}
+.app .dialog p{margin:12px 0;color:var(--muted)}
+.app .dialog strong{color:var(--text);font-weight:500}
+.app .dialog .actions{justify-content:flex-end;padding-top:12px}

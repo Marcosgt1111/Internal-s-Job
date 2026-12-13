@@ -125,7 +125,6 @@ type Employee struct {
 	HireDate       pgtype.Date
 	StudyArea      string
 	Specialization string
-	IsActive       bool
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
 }

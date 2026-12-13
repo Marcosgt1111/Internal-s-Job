@@ -9,6 +9,7 @@ const account: Account = {
   isActive: true,
   hasPassword: false,
   linkExpiresAt: null,
+  leadsTeams: [],
 }
 const pending = { ...account, linkExpiresAt: '2026-12-15T12:00:00Z' }
 
