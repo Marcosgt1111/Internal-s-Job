@@ -92,13 +92,9 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func viewerOf(r *http.Request) Viewer {
+func viewerOf(r *http.Request) accounts.Viewer {
 	account, _ := accounts.FromContext(r.Context())
-	viewer := Viewer{IsAdmin: account.IsAdmin()}
-	if account.EmployeeID != nil {
-		viewer.EmployeeID = *account.EmployeeID
-	}
-	return viewer
+	return account.Viewer()
 }
 
 func employeeID(r *http.Request) (int64, error) {
@@ -111,7 +107,7 @@ func employeeID(r *http.Request) (int64, error) {
 
 // writeError responde os erros que a pessoa pode resolver. Os demais vão para o log.
 func (h *Handler) writeError(w http.ResponseWriter, err error) {
-	var field *FieldError
+	var field *httpapi.FieldError
 	switch {
 	case errors.As(err, &field):
 		httpapi.WriteError(w, http.StatusUnprocessableEntity, field.Code, field.Message)

@@ -203,6 +203,7 @@ func TestAppRoleHasOnlyDataAccess(t *testing.T) {
 		`INSERT INTO users (email) VALUES ('nova@empresa.example')`,
 		`INSERT INTO audit_log (action) VALUES ('teste')`,
 		`SELECT count(*) FROM employees`,
+		`UPDATE performance_reviews SET review_date = review_date, score = 5, deliveries = '', strengths = '', improvements = ''`,
 	}
 	for _, sql := range allowed {
 		if err := asApp(t, sql); err != nil {
@@ -213,6 +214,9 @@ func TestAppRoleHasOnlyDataAccess(t *testing.T) {
 	denied := []string{
 		`UPDATE audit_log SET action = 'alterada'`,
 		`DELETE FROM audit_log`,
+		`DELETE FROM performance_reviews`,
+		`UPDATE performance_reviews SET reviewer_user_id = 1`,
+		`UPDATE performance_reviews SET created_at = now()`,
 		`TRUNCATE users CASCADE`,
 		`CREATE TABLE invasora (id int)`,
 		`DROP TABLE promotions`,

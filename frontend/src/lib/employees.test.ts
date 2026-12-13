@@ -23,6 +23,7 @@ const iris: EmployeeSummary = {
   hireDate: '2022-10-03',
   isActive: true,
   averageScore: 4.3,
+  canReview: true,
   nextFeedback: { dueDate: '2026-12-24', status: 'due_soon', daysUntilDue: 12 },
 }
 const people = [iris, { ...iris, id: 2, name: 'Bruno', level: 'junior' as const }, { ...iris, id: 3, isActive: false }]

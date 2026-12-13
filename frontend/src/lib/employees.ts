@@ -3,11 +3,14 @@ import { levelLabel, type Level } from './level'
 import { matchesText } from './text'
 
 /** Datas chegam como "2026-12-24", sem horário. */
-type NextFeedback = {
+export type NextFeedback = {
   dueDate: string
   status: FeedbackStatus
   daysUntilDue: number
 }
+
+/** Datas que o backend aceita para a conversa, do primeiro ao último dia. */
+export type DateWindow = { minDate: string; maxDate: string }
 
 export type EmployeeSummary = {
   id: number
@@ -20,6 +23,8 @@ export type EmployeeSummary = {
   isActive: boolean
   /** Média dos feedbacks, ou null para quem ainda não tem nenhum. */
   averageScore: number | null
+  /** Se quem está logado pode registrar um feedback agora. */
+  canReview: boolean
   nextFeedback: NextFeedback
 }
 
@@ -31,6 +36,8 @@ export type Review = {
   deliveries: string
   strengths: string
   improvements: string
+  /** Null quando quem está logado não pode corrigir. */
+  editWindow: DateWindow | null
 }
 
 type CareerStep = {
@@ -54,6 +61,8 @@ export type Profile = {
   specialization: string
   isActive: boolean
   nextFeedback: NextFeedback
+  /** Null quando quem está logado não pode avaliar esta pessoa agora. */
+  newReviewWindow: DateWindow | null
   reviews: Review[]
   career: CareerStep[]
   /** O backend só envia para administradores. */

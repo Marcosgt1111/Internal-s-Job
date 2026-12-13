@@ -8,6 +8,8 @@ import { ColaboradorFormPage } from './pages/ColaboradorFormPage'
 import { ColaboradoresPage } from './pages/ColaboradoresPage'
 import { ComponentsPage } from './pages/ComponentsPage'
 import { EntradaPage } from './pages/EntradaPage'
+import { EscolherPessoaPage } from './pages/EscolherPessoaPage'
+import { FeedbackFormPage } from './pages/FeedbackFormPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
@@ -32,7 +34,9 @@ export const router = createBrowserRouter([
           { path: paths.painel, element: <PlaceholderPage eyebrow="Visão do RH" title="Painel" /> },
           { path: paths.colaboradores, element: <ColaboradoresPage /> },
           { path: paths.perfil(':id'), element: <PerfilPage /> },
-          { path: paths.novoFeedback, element: <PlaceholderPage eyebrow="Ciclo de feedback" title="Registrar feedback" /> },
+          { path: paths.novoFeedback, element: <EscolherPessoaPage /> },
+          { path: paths.feedback(':id'), element: <FeedbackFormPage /> },
+          { path: paths.corrigirFeedback(':id', ':reviewId'), element: <FeedbackFormPage /> },
           { path: paths.novaPromocao, element: <PlaceholderPage eyebrow="Carreira" title="Promoção" /> },
           { path: paths.organizacao, element: <PlaceholderPage eyebrow="Estrutura" title="Organização" /> },
         ],

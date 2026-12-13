@@ -7,6 +7,9 @@ export const paths = {
   novoColaborador: '/colaboradores/novo',
   perfil: (id: number | ':id') => `/colaboradores/${id}`,
   editarColaborador: (id: number | ':id') => `/colaboradores/${id}/editar`,
+  feedback: (id: number | ':id') => `/colaboradores/${id}/feedback`,
+  corrigirFeedback: (id: number | ':id', reviewId: number | ':reviewId') =>
+    `/colaboradores/${id}/feedback/${reviewId}`,
   novoFeedback: '/feedbacks/novo',
   novaPromocao: '/promocoes/nova',
   organizacao: '/organizacao',

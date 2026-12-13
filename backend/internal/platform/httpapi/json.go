@@ -22,6 +22,17 @@ func WriteError(w http.ResponseWriter, status int, code, message string) {
 	})
 }
 
+// FieldError aponta o campo inválido de um formulário. Code identifica o campo no frontend.
+type FieldError struct {
+	Code, Message string
+}
+
+func (e *FieldError) Error() string { return e.Message }
+
+func InvalidField(code, message string) error {
+	return &FieldError{Code: code, Message: message}
+}
+
 // DecodeJSON lê o corpo em target. Se for inválido, já responde com o erro e devolve false.
 func DecodeJSON(w http.ResponseWriter, r *http.Request, target any) bool {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))

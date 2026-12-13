@@ -4,7 +4,7 @@
 -- name: ListEmployees :many
 -- A ordem em português põe Íris junto do I, e não depois do Z.
 SELECT e.id, e.full_name, e.hire_date, e.study_area, u.is_active,
-    p.title, p.level, t.name AS team_name,
+    p.title, p.level, t.name AS team_name, t.leader_id,
     r.last_review_date, COALESCE(r.average_score, 0)::float8 AS average_score
 FROM employees e
 JOIN users u ON u.id = e.user_id
@@ -38,16 +38,6 @@ SELECT p.base_salary_cents
 FROM employees e
 JOIN positions p ON p.id = e.position_id
 WHERE e.id = $1;
-
--- name: ListEmployeeReviews :many
--- Sem nome, quem avaliou aparece como "Administração": o e-mail não é mostrado a líderes.
-SELECT r.id, r.review_date, r.score, r.deliveries, r.strengths, r.improvements,
-    COALESCE(e.full_name, NULLIF(u.name, ''), 'Administração')::text AS reviewer_name
-FROM performance_reviews r
-JOIN users u ON u.id = r.reviewer_user_id
-LEFT JOIN employees e ON e.user_id = u.id
-WHERE r.employee_id = $1
-ORDER BY r.review_date DESC;
 
 -- name: ListEmployeePromotions :many
 SELECT pr.effective_date, pr.justification,

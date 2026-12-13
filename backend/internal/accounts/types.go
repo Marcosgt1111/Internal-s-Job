@@ -62,6 +62,21 @@ func (a Account) IsAdmin() bool {
 	return a.Role == store.UserRoleAdmin
 }
 
+// Viewer é quem está consultando. O valor zero não enxerga ninguém.
+type Viewer struct {
+	UserID     int64
+	IsAdmin    bool
+	EmployeeID int64 // zero: sem cadastro de colaborador
+}
+
+func (a Account) Viewer() Viewer {
+	viewer := Viewer{UserID: a.UserID, IsAdmin: a.IsAdmin()}
+	if a.EmployeeID != nil {
+		viewer.EmployeeID = *a.EmployeeID
+	}
+	return viewer
+}
+
 type loginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`

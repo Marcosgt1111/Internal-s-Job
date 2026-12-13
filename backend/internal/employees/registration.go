@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"internaljobsite/internal/accounts"
+	"internaljobsite/internal/platform/httpapi"
 	"internaljobsite/internal/store"
 )
 
@@ -171,24 +172,24 @@ func (s *Service) parse(body employeeRequest) (registration, error) {
 		positionID: body.PositionID,
 	}
 	if data.name == "" || !isShortText(data.name) {
-		return registration{}, &FieldError{"invalid_name", "Informe o nome, com até 120 caracteres."}
+		return registration{}, httpapi.InvalidField("invalid_name", "Informe o nome, com até 120 caracteres.")
 	}
 	address, err := mail.ParseAddress(data.email)
 	if err != nil || address.Address != data.email || len(data.email) > maxEmailBytes {
-		return registration{}, &FieldError{"invalid_email", "Informe um e-mail válido."}
+		return registration{}, httpapi.InvalidField("invalid_email", "Informe um e-mail válido.")
 	}
 	hireDate, err := time.Parse(time.DateOnly, body.HireDate)
 	if err != nil || hireDate.Before(oldestHireDate) || hireDate.After(s.today().Add(maxHireAhead)) {
-		return registration{}, &FieldError{
+		return registration{}, httpapi.InvalidField(
 			"invalid_hire_date", "Informe uma data de admissão válida, no máximo um ano à frente.",
-		}
+		)
 	}
 	data.hireDate = pgtype.Date{Time: hireDate, Valid: true}
 	if !isShortText(data.studyArea) {
-		return registration{}, &FieldError{"invalid_study_area", "Use até 120 caracteres."}
+		return registration{}, httpapi.InvalidField("invalid_study_area", "Use até 120 caracteres.")
 	}
 	if !isShortText(data.specialization) {
-		return registration{}, &FieldError{"invalid_specialization", "Use até 120 caracteres."}
+		return registration{}, httpapi.InvalidField("invalid_specialization", "Use até 120 caracteres.")
 	}
 	if body.TeamID != nil {
 		data.teamID = pgtype.Int8{Int64: *body.TeamID, Valid: true}
