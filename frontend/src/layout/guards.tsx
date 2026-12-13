@@ -3,11 +3,17 @@ import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { EmptyState } from '../components/EmptyState'
 import { paths } from '../lib/paths'
-import { canManage, useSession } from '../lib/session'
+import { canManage, homePath, useSession } from '../lib/session'
 
 /** Telas de gestão. É só organização da navegação: os dados são protegidos no backend. */
 export function ManagerOnly() {
   return canManage(useSession()) ? <Outlet /> : <Navigate to={paths.meuEspaco} replace />
+}
+
+/** Telas só de administradores. O backend confere de novo em cada resposta. */
+export function AdminOnly() {
+  const session = useSession()
+  return session.role === 'admin' ? <Outlet /> : <Navigate to={homePath(session)} replace />
 }
 
 /** Primeira abertura da página, enquanto a sessão é consultada. */

@@ -160,3 +160,10 @@
 .app select{width:100%;min-height:44px;padding:10px 14px;border-radius:10px;border:1px solid var(--line-2);background:var(--night);color:var(--text);font:inherit;font-size:15px;color-scheme:dark}
 .app .field.invalid select{border-color:var(--overdue)}
 .app select:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+
+/* Tela Acessos */
+.app .filters .field{flex:1 1 300px;max-width:480px}
+.app .link-card,.app .head+.note{margin-bottom:16px}
+.app .link-card input{font-family:var(--font-mono);font-size:13px}
+.app .copy-status{margin:0}
+.app .copy-status:empty{margin-top:-20px}

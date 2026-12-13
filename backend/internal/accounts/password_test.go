@@ -11,11 +11,11 @@ import (
 func TestPasswordHash(t *testing.T) {
 	ctx := context.Background()
 	password := "ção " + rand.Text()
-	first, err := HashPassword(password)
+	first, err := HashPassword(ctx, password)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := HashPassword(password)
+	second, err := HashPassword(ctx, password)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,8 +34,9 @@ func TestPasswordHash(t *testing.T) {
 }
 
 func TestPasswordLength(t *testing.T) {
+	ctx := context.Background()
 	for _, password := range []string{"", "curta", strings.Repeat("a", maxPasswordBytes+1)} {
-		if _, err := HashPassword(password); !errors.Is(err, ErrWeakPassword) {
+		if _, err := HashPassword(ctx, password); !errors.Is(err, ErrWeakPassword) {
 			t.Fatalf("senha de %d bytes: erro = %v", len(password), err)
 		}
 	}

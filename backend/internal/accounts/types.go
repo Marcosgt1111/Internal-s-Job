@@ -22,6 +22,10 @@ const (
 	maxByIP           = 50
 
 	maxUserAgentBytes = 300
+
+	// Prazo dos links de senha. O convite dura mais: quem recebe ainda não usa o sistema.
+	inviteMaxAge = 3 * 24 * time.Hour
+	resetMaxAge  = 24 * time.Hour
 )
 
 var (
@@ -30,6 +34,12 @@ var (
 	ErrTooManyAttempts    = errors.New("muitas tentativas de login")
 	ErrNoSession          = errors.New("sessão inexistente ou vencida")
 	ErrAdminHasPassword   = errors.New("este usuário já tem senha")
+
+	// ErrInvalidLink não diz se o link nunca existiu, venceu, já foi usado ou foi trocado.
+	ErrInvalidLink     = errors.New("link de senha inválido")
+	ErrOwnAccount      = errors.New("o administrador não gera link para a própria conta")
+	ErrAccountNotFound = errors.New("conta inexistente")
+	ErrInactiveAccount = errors.New("conta desativada")
 )
 
 // Client identifica de onde vem a requisição, para auditoria e limite de tentativas.
@@ -59,4 +69,35 @@ type sessionResponse struct {
 	Role       store.UserRole `json:"role"`
 	IsLeader   bool           `json:"isLeader"`
 	EmployeeID *int64         `json:"employeeId"`
+}
+
+// PasswordLink traz o token em texto uma única vez: o banco só guarda o hash.
+type PasswordLink struct {
+	Token     string    `json:"token"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+type accountResponse struct {
+	ID            int64          `json:"id"`
+	Name          string         `json:"name"`
+	Email         string         `json:"email"`
+	Role          store.UserRole `json:"role"`
+	IsActive      bool           `json:"isActive"`
+	HasPassword   bool           `json:"hasPassword"`
+	LinkExpiresAt *time.Time     `json:"linkExpiresAt"` // nil: sem link pendente
+}
+
+type checkLinkRequest struct {
+	Token string `json:"token"`
+}
+
+type checkLinkResponse struct {
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	IsInvite bool   `json:"isInvite"`
+}
+
+type setPasswordRequest struct {
+	Token    string `json:"token"`
+	Password string `json:"password"`
 }

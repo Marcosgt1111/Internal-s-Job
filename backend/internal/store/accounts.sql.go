@@ -12,6 +12,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const clearAccountLoginAttempts = `-- name: ClearAccountLoginAttempts :exec
+DELETE FROM login_attempts WHERE account_hash = $1
+`
+
+func (q *Queries) ClearAccountLoginAttempts(ctx context.Context, accountHash []byte) error {
+	_, err := q.db.Exec(ctx, clearAccountLoginAttempts, accountHash)
+	return err
+}
+
 const clearLoginAttempts = `-- name: ClearLoginAttempts :exec
 DELETE FROM login_attempts
 WHERE account_hash = $1 AND ip IS NOT DISTINCT FROM $2::inet
@@ -151,6 +160,15 @@ func (q *Queries) DeleteOldLoginAttempts(ctx context.Context, windowSeconds int3
 	return err
 }
 
+const deletePasswordLink = `-- name: DeletePasswordLink :exec
+DELETE FROM password_links WHERE user_id = $1
+`
+
+func (q *Queries) DeletePasswordLink(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deletePasswordLink, userID)
+	return err
+}
+
 const deleteSession = `-- name: DeleteSession :one
 DELETE FROM sessions WHERE token_hash = $1 RETURNING user_id
 `
@@ -171,6 +189,26 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID int64) error {
 	return err
 }
 
+const getAccountAccess = `-- name: GetAccountAccess :one
+SELECT (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active,
+    (u.password_hash IS NOT NULL)::boolean AS has_password
+FROM users u
+LEFT JOIN employees e ON e.user_id = u.id
+WHERE u.id = $1
+`
+
+type GetAccountAccessRow struct {
+	IsActive    bool
+	HasPassword bool
+}
+
+func (q *Queries) GetAccountAccess(ctx context.Context, id int64) (GetAccountAccessRow, error) {
+	row := q.db.QueryRow(ctx, getAccountAccess, id)
+	var i GetAccountAccessRow
+	err := row.Scan(&i.IsActive, &i.HasPassword)
+	return i, err
+}
+
 const getLoginUser = `-- name: GetLoginUser :one
 SELECT u.id, u.password_hash, (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active
 FROM users u
@@ -188,6 +226,32 @@ func (q *Queries) GetLoginUser(ctx context.Context, email string) (GetLoginUserR
 	row := q.db.QueryRow(ctx, getLoginUser, email)
 	var i GetLoginUserRow
 	err := row.Scan(&i.ID, &i.PasswordHash, &i.IsActive)
+	return i, err
+}
+
+const getPasswordLink = `-- name: GetPasswordLink :one
+SELECT u.email, COALESCE(e.full_name, NULLIF(u.name, ''), u.email)::text AS name,
+    (u.password_hash IS NOT NULL)::boolean AS has_password
+FROM password_links p
+JOIN users u ON u.id = p.user_id
+LEFT JOIN employees e ON e.user_id = u.id
+WHERE p.token_hash = $1
+    AND p.expires_at > now()
+    AND u.is_active
+    AND COALESCE(e.is_active, true)
+`
+
+type GetPasswordLinkRow struct {
+	Email       string
+	Name        string
+	HasPassword bool
+}
+
+// Só devolve links no prazo, de contas ainda ativas.
+func (q *Queries) GetPasswordLink(ctx context.Context, tokenHash []byte) (GetPasswordLinkRow, error) {
+	row := q.db.QueryRow(ctx, getPasswordLink, tokenHash)
+	var i GetPasswordLinkRow
+	err := row.Scan(&i.Email, &i.Name, &i.HasPassword)
 	return i, err
 }
 
@@ -235,6 +299,92 @@ func (q *Queries) GetSessionAccount(ctx context.Context, arg GetSessionAccountPa
 	return i, err
 }
 
+const listAccounts = `-- name: ListAccounts :many
+SELECT u.id, u.email, u.role,
+    COALESCE(e.full_name, NULLIF(u.name, ''), u.email)::text AS name,
+    (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active,
+    (u.password_hash IS NOT NULL)::boolean AS has_password,
+    p.expires_at AS link_expires_at
+FROM users u
+LEFT JOIN employees e ON e.user_id = u.id
+LEFT JOIN password_links p ON p.user_id = u.id AND p.expires_at > now()
+ORDER BY name, u.id
+`
+
+type ListAccountsRow struct {
+	ID            int64
+	Email         string
+	Role          UserRole
+	Name          string
+	IsActive      bool
+	HasPassword   bool
+	LinkExpiresAt pgtype.Timestamptz
+}
+
+func (q *Queries) ListAccounts(ctx context.Context) ([]ListAccountsRow, error) {
+	rows, err := q.db.Query(ctx, listAccounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAccountsRow{}
+	for rows.Next() {
+		var i ListAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Role,
+			&i.Name,
+			&i.IsActive,
+			&i.HasPassword,
+			&i.LinkExpiresAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const savePasswordLink = `-- name: SavePasswordLink :one
+INSERT INTO password_links (user_id, token_hash, expires_at)
+VALUES ($1, $2, now() + make_interval(secs => $3::int))
+ON CONFLICT (user_id) DO UPDATE SET
+    token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at
+RETURNING expires_at
+`
+
+type SavePasswordLinkParams struct {
+	UserID        int64
+	TokenHash     []byte
+	MaxAgeSeconds int32
+}
+
+// Troca o link anterior da pessoa, se houver.
+func (q *Queries) SavePasswordLink(ctx context.Context, arg SavePasswordLinkParams) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, savePasswordLink, arg.UserID, arg.TokenHash, arg.MaxAgeSeconds)
+	var expires_at pgtype.Timestamptz
+	err := row.Scan(&expires_at)
+	return expires_at, err
+}
+
+const setPassword = `-- name: SetPassword :exec
+UPDATE users SET password_hash = $1::text WHERE id = $2
+`
+
+type SetPasswordParams struct {
+	PasswordHash string
+	ID           int64
+}
+
+func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error {
+	_, err := q.db.Exec(ctx, setPassword, arg.PasswordHash, arg.ID)
+	return err
+}
+
 const touchSession = `-- name: TouchSession :exec
 UPDATE sessions SET last_seen_at = now()
 WHERE token_hash = $1 AND last_seen_at < now() - interval '1 minute'
@@ -265,4 +415,24 @@ func (q *Queries) UpsertAdmin(ctx context.Context, arg UpsertAdminParams) (int64
 	var id int64
 	err := row.Scan(&id)
 	return id, err
+}
+
+const usePasswordLink = `-- name: UsePasswordLink :one
+DELETE FROM password_links
+WHERE token_hash = $1
+    AND expires_at > now()
+    AND EXISTS (
+        SELECT 1 FROM users u
+        LEFT JOIN employees e ON e.user_id = u.id
+        WHERE u.id = password_links.user_id AND u.is_active AND COALESCE(e.is_active, true)
+    )
+RETURNING user_id
+`
+
+// Apaga e devolve o dono na mesma instrução: de dois usos ao mesmo tempo, só um recebe a linha.
+func (q *Queries) UsePasswordLink(ctx context.Context, tokenHash []byte) (int64, error) {
+	row := q.db.QueryRow(ctx, usePasswordLink, tokenHash)
+	var user_id int64
+	err := row.Scan(&user_id)
+	return user_id, err
 }

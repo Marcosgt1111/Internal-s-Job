@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/store"
 )
 
 // O prefixo __Host- faz o navegador exigir Secure, Path=/ e nenhum domínio: outro subdomínio
@@ -29,6 +30,11 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/login", h.login)
 	mux.HandleFunc("POST /api/auth/logout", h.logout)
 	mux.Handle("GET /api/auth/session", h.RequireSession(http.HandlerFunc(h.session)))
+
+	mux.HandleFunc("POST /api/auth/password-link/check", h.checkPasswordLink)
+	mux.HandleFunc("POST /api/auth/password", h.setPassword)
+	mux.Handle("GET /api/accounts", h.RequireAdmin(http.HandlerFunc(h.listAccounts)))
+	mux.Handle("POST /api/accounts/{id}/password-link", h.RequireAdmin(http.HandlerFunc(h.createPasswordLink)))
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
@@ -98,6 +104,17 @@ func (h *Handler) RequireSession(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), contextKey{}, account)))
 	})
+}
+
+// RequireAdmin protege uma rota só de administradores: os demais recebem 403.
+func (h *Handler) RequireAdmin(next http.Handler) http.Handler {
+	return h.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if account, _ := FromContext(r.Context()); account.Role != store.UserRoleAdmin {
+			httpapi.WriteError(w, http.StatusForbidden, "forbidden", "Só administradores podem fazer isso.")
+			return
+		}
+		next.ServeHTTP(w, r)
+	}))
 }
 
 func (h *Handler) client(r *http.Request) Client {
