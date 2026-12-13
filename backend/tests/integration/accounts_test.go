@@ -35,7 +35,7 @@ func newAccounts(t *testing.T) (*accounts.Service, http.Handler) {
 
 func setPassword(t *testing.T, userID int64) {
 	t.Helper()
-	hash, err := accounts.HashPassword(testPassword)
+	hash, err := accounts.HashPassword(context.Background(), testPassword)
 	if err != nil {
 		t.Fatal(err)
 	}

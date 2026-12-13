@@ -18,6 +18,7 @@ function menuFor(session: Session) {
           { to: paths.organizacao, label: 'Organização' },
         ]
       : []),
+    ...(session.role === 'admin' ? [{ to: paths.acessos, label: 'Acessos' }] : []),
     // Administradores sem cadastro de colaborador não têm carreira para mostrar.
     ...(session.employeeId === null ? [] : [{ to: paths.meuEspaco, label: 'Meu espaço' }]),
   ]

@@ -137,6 +137,12 @@ type LoginAttempt struct {
 	AttemptedAt pgtype.Timestamptz
 }
 
+type PasswordLink struct {
+	UserID    int64
+	TokenHash []byte
+	ExpiresAt pgtype.Timestamptz
+}
+
 type PerformanceReview struct {
 	ID             int64
 	EmployeeID     int64

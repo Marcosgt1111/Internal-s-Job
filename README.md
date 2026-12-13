@@ -32,7 +32,7 @@ docker compose exec backend go run ./cmd/seed
 docker compose exec backend go run ./cmd/create-admin -email admin@empresa.example -name "Marina Lopes"
 ```
 
-Depois é só entrar em http://localhost:5173 com esse e-mail. Os colaboradores fictícios ainda não têm senha: o convite chega na próxima entrega.
+Depois é só entrar em http://localhost:5173 com esse e-mail. Os colaboradores fictícios começam sem senha: gere o convite de cada um na tela **Acessos**.
 
 | Serviço | Endereço |
 |---|---|
@@ -84,13 +84,24 @@ A aplicação fica em http://localhost:8080. O serviço `migrate` aplica as migr
 docker compose -f docker-compose.prod.yml exec backend /app/create-admin -email pessoa@empresa.example -name "Nome da Pessoa"
 ```
 
-Para trocar uma senha perdida, repita o comando com `-reset-password`. Isso encerra as sessões abertas da conta.
+As senhas perdidas são trocadas pela tela **Acessos**. Se o único administrador perder a dele, repita o comando com `-reset-password`. Isso encerra as sessões abertas da conta.
 
 ## Login e sessão
 
 - A sessão dura até 8 horas e termina após 30 minutos sem uso. O banco guarda só o hash do token, e o cookie não é acessível por JavaScript.
 - São aceitas 5 tentativas erradas por conta e endereço a cada 15 minutos. Há também limites por conta (20) e por endereço (50).
 - O cookie exige HTTPS. Em `http://localhost` os navegadores abrem uma exceção; acessar por IP de outro computador só funciona com HTTPS.
+
+## Convite e redefinição de senha
+
+O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e o entrega à pessoa, que cria a própria senha.
+
+- O convite (conta sem senha) vale 3 dias, e a redefinição vale 24 horas. O link só serve uma vez e é gasto ao salvar a senha, não ao abrir.
+- Cada pessoa tem um link por vez: gerar outro cancela o anterior.
+- A senha antiga continua valendo até a nova ser salva. Salvar encerra as sessões abertas da conta.
+- O administrador não gera link para a própria conta.
+- O banco guarda só o hash do token. No endereço, o token vai depois do `#`, parte que o navegador não envia ao servidor.
+- `audit_log` registra quem gerou cada link e quando a senha foi salva (`invite.created`, `password_reset.created` e `password.set`).
 
 ## Estrutura
 
@@ -100,7 +111,7 @@ Para trocar uma senha perdida, repita o comando com `-reset-password`. Isso ence
 - `backend/cmd/seed`: dados fictícios de desenvolvimento
 - `backend/db/migrations`: tabelas e restrições em SQL (goose)
 - `backend/db/queries`: consultas usadas pelo sqlc
-- `backend/internal/accounts`: login, sessões e quem está usando o sistema
+- `backend/internal/accounts`: login, sessões, links de senha e quem está usando o sistema
 - `backend/internal/reviews`: regras dos alertas de 6 meses
 - `backend/internal/store`: código gerado pelo sqlc (não editar)
 - `backend/internal/platform`: configuração, banco e HTTP

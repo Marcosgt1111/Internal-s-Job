@@ -29,7 +29,7 @@ const (
 	keyLength    = 32
 )
 
-// hashSlots limita quantas verificações rodam ao mesmo tempo: cada uma usa 19 MiB, e muitos
+// hashSlots limita quantos cálculos de hash rodam ao mesmo tempo: cada uma usa 19 MiB, e muitos
 // logins simultâneos esgotariam a memória do servidor.
 var hashSlots = make(chan struct{}, 8)
 
@@ -39,8 +39,19 @@ var (
 	errInvalidHash = errors.New("hash de senha em formato desconhecido")
 )
 
+// deriveKey calcula o Argon2id. Espera uma vaga ou o fim da requisição.
+func deriveKey(ctx context.Context, password string, salt []byte, passes, memory uint32, threads uint8) ([]byte, error) {
+	select {
+	case hashSlots <- struct{}{}:
+		defer func() { <-hashSlots }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	return argon2.IDKey([]byte(password), salt, passes, memory, threads, keyLength), nil
+}
+
 // HashPassword valida o tamanho e devolve a senha protegida, no formato padrão do Argon2.
-func HashPassword(password string) (string, error) {
+func HashPassword(ctx context.Context, password string) (string, error) {
 	if utf8.RuneCountInString(password) < minPasswordLength || len(password) > maxPasswordBytes {
 		return "", ErrWeakPassword
 	}
@@ -48,13 +59,16 @@ func HashPassword(password string) (string, error) {
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := argon2.IDKey([]byte(password), salt, argonTime, argonMemory, argonThreads, keyLength)
+	key, err := deriveKey(ctx, password, salt, argonTime, argonMemory, argonThreads)
+	if err != nil {
+		return "", err
+	}
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version,
 		argonMemory, argonTime, argonThreads,
 		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key)), nil
 }
 
-// verifyPassword compara em tempo constante. Espera uma vaga ou o fim da requisição.
+// verifyPassword compara em tempo constante.
 func verifyPassword(ctx context.Context, password, encoded string) (bool, error) {
 	// "", "argon2id", "v=19", "m=..,t=..,p=..", sal, chave
 	parts := strings.Split(encoded, "$")
@@ -72,12 +86,9 @@ func verifyPassword(ctx context.Context, password, encoded string) (bool, error)
 		return false, errInvalidHash
 	}
 
-	select {
-	case hashSlots <- struct{}{}:
-		defer func() { <-hashSlots }()
-	case <-ctx.Done():
-		return false, ctx.Err()
+	candidate, err := deriveKey(ctx, password, salt, passes, memory, threads)
+	if err != nil {
+		return false, err
 	}
-	candidate := argon2.IDKey([]byte(password), salt, passes, memory, threads, keyLength)
 	return subtle.ConstantTimeCompare(candidate, key) == 1, nil
 }

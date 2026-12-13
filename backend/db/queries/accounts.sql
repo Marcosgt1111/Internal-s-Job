@@ -73,3 +73,62 @@ VALUES (@email, @name, 'admin', @password_hash::text)
 ON CONFLICT (email) DO UPDATE SET
     name = EXCLUDED.name, role = 'admin', password_hash = EXCLUDED.password_hash, is_active = true
 RETURNING id;
+
+-- name: ListAccounts :many
+SELECT u.id, u.email, u.role,
+    COALESCE(e.full_name, NULLIF(u.name, ''), u.email)::text AS name,
+    (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active,
+    (u.password_hash IS NOT NULL)::boolean AS has_password,
+    p.expires_at AS link_expires_at
+FROM users u
+LEFT JOIN employees e ON e.user_id = u.id
+LEFT JOIN password_links p ON p.user_id = u.id AND p.expires_at > now()
+ORDER BY name, u.id;
+
+-- name: GetAccountAccess :one
+SELECT (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active,
+    (u.password_hash IS NOT NULL)::boolean AS has_password
+FROM users u
+LEFT JOIN employees e ON e.user_id = u.id
+WHERE u.id = $1;
+
+-- name: SavePasswordLink :one
+-- Troca o link anterior da pessoa, se houver.
+INSERT INTO password_links (user_id, token_hash, expires_at)
+VALUES (@user_id, @token_hash, now() + make_interval(secs => @max_age_seconds::int))
+ON CONFLICT (user_id) DO UPDATE SET
+    token_hash = EXCLUDED.token_hash, expires_at = EXCLUDED.expires_at
+RETURNING expires_at;
+
+-- name: GetPasswordLink :one
+-- Só devolve links no prazo, de contas ainda ativas.
+SELECT u.email, COALESCE(e.full_name, NULLIF(u.name, ''), u.email)::text AS name,
+    (u.password_hash IS NOT NULL)::boolean AS has_password
+FROM password_links p
+JOIN users u ON u.id = p.user_id
+LEFT JOIN employees e ON e.user_id = u.id
+WHERE p.token_hash = $1
+    AND p.expires_at > now()
+    AND u.is_active
+    AND COALESCE(e.is_active, true);
+
+-- name: UsePasswordLink :one
+-- Apaga e devolve o dono na mesma instrução: de dois usos ao mesmo tempo, só um recebe a linha.
+DELETE FROM password_links
+WHERE token_hash = $1
+    AND expires_at > now()
+    AND EXISTS (
+        SELECT 1 FROM users u
+        LEFT JOIN employees e ON e.user_id = u.id
+        WHERE u.id = password_links.user_id AND u.is_active AND COALESCE(e.is_active, true)
+    )
+RETURNING user_id;
+
+-- name: DeletePasswordLink :exec
+DELETE FROM password_links WHERE user_id = $1;
+
+-- name: SetPassword :exec
+UPDATE users SET password_hash = @password_hash::text WHERE id = @id;
+
+-- name: ClearAccountLoginAttempts :exec
+DELETE FROM login_attempts WHERE account_hash = $1;
