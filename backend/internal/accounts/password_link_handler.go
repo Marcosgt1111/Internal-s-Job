@@ -18,7 +18,7 @@ func (h *Handler) listAccounts(w http.ResponseWriter, r *http.Request) {
 	for i, row := range rows {
 		list[i] = accountResponse{
 			ID: row.ID, Name: row.Name, Email: row.Email, Role: row.Role,
-			IsActive: row.IsActive, HasPassword: row.HasPassword,
+			IsActive: row.IsActive, HasPassword: row.HasPassword, LeadsTeams: row.LeadsTeams,
 		}
 		if row.LinkExpiresAt.Valid {
 			list[i].LinkExpiresAt = &row.LinkExpiresAt.Time
@@ -35,7 +35,7 @@ func (h *Handler) createPasswordLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	link, err := h.service.CreatePasswordLink(r.Context(), admin.UserID, userID, h.client(r))
+	link, err := h.service.CreatePasswordLink(r.Context(), admin.UserID, userID, h.Client(r))
 	switch {
 	case errors.Is(err, ErrAccountNotFound):
 		writeAccountNotFound(w)
@@ -74,7 +74,7 @@ func (h *Handler) setPassword(w http.ResponseWriter, r *http.Request) {
 	if !httpapi.DecodeJSON(w, r, &body) {
 		return
 	}
-	err := h.service.UsePasswordLink(r.Context(), body.Token, body.Password, h.client(r))
+	err := h.service.UsePasswordLink(r.Context(), body.Token, body.Password, h.Client(r))
 	switch {
 	case errors.Is(err, ErrInvalidLink):
 		writeInvalidLink(w)

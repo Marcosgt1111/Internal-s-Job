@@ -103,6 +103,17 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - O banco guarda só o hash do token. No endereço, o token vai depois do `#`, parte que o navegador não envia ao servidor.
 - `audit_log` registra quem gerou cada link e quando a senha foi salva (`invite.created`, `password_reset.created` e `password.set`).
 
+## Colaboradores e contas
+
+- Só administradores cadastram, editam e desativam. A conta nova começa sem senha: o convite é gerado em **Acessos**.
+- O líder vê as pessoas ativas dos times que lidera. Pessoas de outros times respondem 404, como se não existissem.
+- Salário, e-mail e dados da conta só vão nas respostas para administradores. Para líderes, esses campos nem existem.
+- O cargo pode ser corrigido até o primeiro feedback ou promoção. Depois disso, só muda por promoção.
+- Desativar encerra as sessões, cancela o link de senha e deixa sem líder os times que a pessoa liderava. Reativar devolve o acesso com a senha anterior, mas não a liderança.
+- Ninguém desativa a própria conta. Assim sempre resta um administrador ativo.
+- `users.is_active` é a única marca de conta ativa.
+- `audit_log` registra `employee.created`, `employee.updated`, `account.deactivated` e `account.reactivated`. Guarda nomes de campos e ids, nunca salário, e-mail ou textos pessoais.
+
 ## Estrutura
 
 - `backend/cmd/api`: entrada da API
@@ -111,7 +122,8 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - `backend/cmd/seed`: dados fictícios de desenvolvimento
 - `backend/db/migrations`: tabelas e restrições em SQL (goose)
 - `backend/db/queries`: consultas usadas pelo sqlc
-- `backend/internal/accounts`: login, sessões, links de senha e quem está usando o sistema
+- `backend/internal/accounts`: login, sessões, links de senha, ativação de contas e quem está usando o sistema
+- `backend/internal/employees`: cadastro, lista e perfil dos colaboradores
 - `backend/internal/reviews`: regras dos alertas de 6 meses
 - `backend/internal/store`: código gerado pelo sqlc (não editar)
 - `backend/internal/platform`: configuração, banco e HTTP

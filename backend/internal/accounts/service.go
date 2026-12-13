@@ -34,7 +34,7 @@ func NewService(pool *pgxpool.Pool) (*Service, error) {
 // Login confere a senha e devolve o token da nova sessão. previousToken é a sessão que o
 // navegador já tinha, se houver: ela é encerrada.
 func (s *Service) Login(ctx context.Context, email, password, previousToken string, client Client) (string, error) {
-	email = normalizeEmail(email)
+	email = NormalizeEmail(email)
 	if strings.ContainsRune(email, 0) || len(password) > maxPasswordBytes {
 		return "", ErrInvalidCredentials // não pode existir: nem consulta o banco
 	}
@@ -187,7 +187,7 @@ func (s *Service) Logout(ctx context.Context, token string, client Client) error
 // que já existe com resetPassword. Sempre encerra as
 // sessões abertas da conta e cancela o link de senha pendente.
 func (s *Service) SaveAdmin(ctx context.Context, email, name, password string, resetPassword bool) error {
-	email, name = normalizeEmail(email), strings.TrimSpace(name)
+	email, name = NormalizeEmail(email), strings.TrimSpace(name)
 	if !strings.Contains(email, "@") || name == "" {
 		return errors.New("informe um e-mail válido e o nome")
 	}
@@ -230,7 +230,8 @@ func audit(ctx context.Context, q *store.Queries, action string, userID int64, c
 	})
 }
 
-func normalizeEmail(email string) string {
+// NormalizeEmail devolve o e-mail no formato guardado no banco.
+func NormalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
 }
 

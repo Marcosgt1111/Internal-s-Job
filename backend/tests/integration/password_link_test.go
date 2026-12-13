@@ -164,9 +164,8 @@ func TestConcurrentUsesOfTheSameLink(t *testing.T) {
 
 func TestLinkStopsWorking(t *testing.T) {
 	cases := map[string]string{
-		"vencido":               `UPDATE password_links SET expires_at = now() - interval '1 second'`,
-		"usuário desativado":    `UPDATE users SET is_active = false WHERE role = 'employee'`,
-		"colaborador desligado": `UPDATE employees SET is_active = false`,
+		"vencido":            `UPDATE password_links SET expires_at = now() - interval '1 second'`,
+		"usuário desativado": `UPDATE users SET is_active = false WHERE role = 'employee'`,
 	}
 	for name, sql := range cases {
 		t.Run(name, func(t *testing.T) {

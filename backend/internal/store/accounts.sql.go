@@ -66,8 +66,9 @@ func (q *Queries) CountLoginAttempts(ctx context.Context, arg CountLoginAttempts
 }
 
 const createAuditEntry = `-- name: CreateAuditEntry :exec
-INSERT INTO audit_log (actor_user_id, action, entity, entity_id, ip)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO audit_log (actor_user_id, action, entity, entity_id, ip, details)
+VALUES ($1, $2, $3, $4, $5,
+    COALESCE($6::jsonb, '{}'))
 `
 
 type CreateAuditEntryParams struct {
@@ -76,8 +77,10 @@ type CreateAuditEntryParams struct {
 	Entity      string
 	EntityID    pgtype.Int8
 	Ip          *netip.Addr
+	Details     []byte
 }
 
+// details é opcional e nunca leva salário, e-mail nem textos pessoais: a aplicação não apaga a auditoria.
 func (q *Queries) CreateAuditEntry(ctx context.Context, arg CreateAuditEntryParams) error {
 	_, err := q.db.Exec(ctx, createAuditEntry,
 		arg.ActorUserID,
@@ -85,6 +88,7 @@ func (q *Queries) CreateAuditEntry(ctx context.Context, arg CreateAuditEntryPara
 		arg.Entity,
 		arg.EntityID,
 		arg.Ip,
+		arg.Details,
 	)
 	return err
 }
@@ -190,11 +194,9 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID int64) error {
 }
 
 const getAccountAccess = `-- name: GetAccountAccess :one
-SELECT (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active,
-    (u.password_hash IS NOT NULL)::boolean AS has_password
-FROM users u
-LEFT JOIN employees e ON e.user_id = u.id
-WHERE u.id = $1
+SELECT is_active, (password_hash IS NOT NULL)::boolean AS has_password
+FROM users
+WHERE id = $1
 `
 
 type GetAccountAccessRow struct {
@@ -210,10 +212,7 @@ func (q *Queries) GetAccountAccess(ctx context.Context, id int64) (GetAccountAcc
 }
 
 const getLoginUser = `-- name: GetLoginUser :one
-SELECT u.id, u.password_hash, (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active
-FROM users u
-LEFT JOIN employees e ON e.user_id = u.id
-WHERE u.email = $1
+SELECT id, password_hash, is_active FROM users WHERE email = $1
 `
 
 type GetLoginUserRow struct {
@@ -238,7 +237,6 @@ LEFT JOIN employees e ON e.user_id = u.id
 WHERE p.token_hash = $1
     AND p.expires_at > now()
     AND u.is_active
-    AND COALESCE(e.is_active, true)
 `
 
 type GetPasswordLinkRow struct {
@@ -267,7 +265,6 @@ WHERE s.token_hash = $1
     AND s.expires_at > now()
     AND s.last_seen_at > now() - make_interval(secs => $2::int)
     AND u.is_active
-    AND COALESCE(e.is_active, true)
 `
 
 type GetSessionAccountParams struct {
@@ -302,13 +299,14 @@ func (q *Queries) GetSessionAccount(ctx context.Context, arg GetSessionAccountPa
 const listAccounts = `-- name: ListAccounts :many
 SELECT u.id, u.email, u.role,
     COALESCE(e.full_name, NULLIF(u.name, ''), u.email)::text AS name,
-    (u.is_active AND COALESCE(e.is_active, true))::boolean AS is_active,
+    u.is_active,
     (u.password_hash IS NOT NULL)::boolean AS has_password,
-    p.expires_at AS link_expires_at
+    p.expires_at AS link_expires_at,
+    ARRAY(SELECT t.name FROM teams t WHERE t.leader_id = e.id ORDER BY t.name)::text[] AS leads_teams
 FROM users u
 LEFT JOIN employees e ON e.user_id = u.id
 LEFT JOIN password_links p ON p.user_id = u.id AND p.expires_at > now()
-ORDER BY name, u.id
+ORDER BY COALESCE(e.full_name, NULLIF(u.name, ''), u.email) COLLATE "pt-BR-x-icu", u.id
 `
 
 type ListAccountsRow struct {
@@ -319,6 +317,7 @@ type ListAccountsRow struct {
 	IsActive      bool
 	HasPassword   bool
 	LinkExpiresAt pgtype.Timestamptz
+	LeadsTeams    []string
 }
 
 func (q *Queries) ListAccounts(ctx context.Context) ([]ListAccountsRow, error) {
@@ -338,10 +337,66 @@ func (q *Queries) ListAccounts(ctx context.Context) ([]ListAccountsRow, error) {
 			&i.IsActive,
 			&i.HasPassword,
 			&i.LinkExpiresAt,
+			&i.LeadsTeams,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockActiveAdmins = `-- name: LockActiveAdmins :many
+SELECT id FROM users
+WHERE role = 'admin' AND is_active
+ORDER BY id
+FOR NO KEY UPDATE
+`
+
+// Trava os administradores ativos até o fim da transação: duas desativações ao mesmo tempo
+// passam uma de cada vez, e a segunda já enxerga o resultado da primeira.
+func (q *Queries) LockActiveAdmins(ctx context.Context) ([]int64, error) {
+	rows, err := q.db.Query(ctx, lockActiveAdmins)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const releaseTeamsLedByUser = `-- name: ReleaseTeamsLedByUser :many
+UPDATE teams SET leader_id = NULL
+WHERE leader_id = (SELECT e.id FROM employees e WHERE e.user_id = $1)
+RETURNING id
+`
+
+func (q *Queries) ReleaseTeamsLedByUser(ctx context.Context, userID int64) ([]int64, error) {
+	rows, err := q.db.Query(ctx, releaseTeamsLedByUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []int64{}
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -385,6 +440,24 @@ func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error 
 	return err
 }
 
+const setUserActive = `-- name: SetUserActive :execrows
+UPDATE users SET is_active = $1 WHERE id = $2 AND is_active <> $1
+`
+
+type SetUserActiveParams struct {
+	IsActive bool
+	ID       int64
+}
+
+// Não conta nada quando a conta já estava assim.
+func (q *Queries) SetUserActive(ctx context.Context, arg SetUserActiveParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserActive, arg.IsActive, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const touchSession = `-- name: TouchSession :exec
 UPDATE sessions SET last_seen_at = now()
 WHERE token_hash = $1 AND last_seen_at < now() - interval '1 minute'
@@ -421,11 +494,7 @@ const usePasswordLink = `-- name: UsePasswordLink :one
 DELETE FROM password_links
 WHERE token_hash = $1
     AND expires_at > now()
-    AND EXISTS (
-        SELECT 1 FROM users u
-        LEFT JOIN employees e ON e.user_id = u.id
-        WHERE u.id = password_links.user_id AND u.is_active AND COALESCE(e.is_active, true)
-    )
+    AND EXISTS (SELECT 1 FROM users u WHERE u.id = password_links.user_id AND u.is_active)
 RETURNING user_id
 `
 

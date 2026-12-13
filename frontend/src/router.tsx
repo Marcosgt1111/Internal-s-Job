@@ -4,9 +4,12 @@ import { AdminOnly, Loading, ManagerOnly, ShellError } from './layout/guards'
 import { paths } from './lib/paths'
 import { requireSession, sessionRouteId, skipIfLoggedIn } from './lib/session'
 import { AcessosPage } from './pages/AcessosPage'
+import { ColaboradorFormPage } from './pages/ColaboradorFormPage'
+import { ColaboradoresPage } from './pages/ColaboradoresPage'
 import { ComponentsPage } from './pages/ComponentsPage'
 import { EntradaPage } from './pages/EntradaPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PerfilPage } from './pages/PerfilPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { SenhaPage } from './pages/SenhaPage'
 
@@ -27,14 +30,21 @@ export const router = createBrowserRouter([
         element: <ManagerOnly />,
         children: [
           { path: paths.painel, element: <PlaceholderPage eyebrow="Visão do RH" title="Painel" /> },
-          { path: paths.colaboradores, element: <PlaceholderPage eyebrow="Pessoas" title="Colaboradores" /> },
-          { path: `${paths.colaboradores}/:id`, element: <PlaceholderPage eyebrow="Colaborador" title="Perfil" /> },
+          { path: paths.colaboradores, element: <ColaboradoresPage /> },
+          { path: paths.perfil(':id'), element: <PerfilPage /> },
           { path: paths.novoFeedback, element: <PlaceholderPage eyebrow="Ciclo de feedback" title="Registrar feedback" /> },
           { path: paths.novaPromocao, element: <PlaceholderPage eyebrow="Carreira" title="Promoção" /> },
           { path: paths.organizacao, element: <PlaceholderPage eyebrow="Estrutura" title="Organização" /> },
         ],
       },
-      { element: <AdminOnly />, children: [{ path: paths.acessos, element: <AcessosPage /> }] },
+      {
+        element: <AdminOnly />,
+        children: [
+          { path: paths.novoColaborador, element: <ColaboradorFormPage /> },
+          { path: paths.editarColaborador(':id'), element: <ColaboradorFormPage /> },
+          { path: paths.acessos, element: <AcessosPage /> },
+        ],
+      },
       { path: paths.meuEspaco, element: <PlaceholderPage eyebrow="Colaborador" title="Meu espaço" /> },
       { path: paths.componentes, element: <ComponentsPage /> },
       { path: '*', element: <NotFoundPage /> },

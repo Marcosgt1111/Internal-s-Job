@@ -9,7 +9,6 @@ import (
 	"strconv"
 
 	"internaljobsite/internal/platform/httpapi"
-	"internaljobsite/internal/store"
 )
 
 // O prefixo __Host- faz o navegador exigir Secure, Path=/ e nenhum domínio: outro subdomínio
@@ -35,6 +34,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/password", h.setPassword)
 	mux.Handle("GET /api/accounts", h.RequireAdmin(http.HandlerFunc(h.listAccounts)))
 	mux.Handle("POST /api/accounts/{id}/password-link", h.RequireAdmin(http.HandlerFunc(h.createPasswordLink)))
+	mux.Handle("POST /api/accounts/{id}/deactivate", h.RequireAdmin(http.HandlerFunc(h.deactivate)))
+	mux.Handle("POST /api/accounts/{id}/reactivate", h.RequireAdmin(http.HandlerFunc(h.reactivate)))
 }
 
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
@@ -43,7 +44,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, err := h.service.Login(r.Context(), body.Email, body.Password, sessionToken(r), h.client(r))
+	token, err := h.service.Login(r.Context(), body.Email, body.Password, sessionToken(r), h.Client(r))
 	switch {
 	case errors.Is(err, ErrInvalidCredentials):
 		httpapi.WriteError(w, http.StatusUnauthorized, "invalid_credentials", "E-mail ou senha incorretos.")
@@ -69,7 +70,7 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) logout(w http.ResponseWriter, r *http.Request) {
-	if err := h.service.Logout(r.Context(), sessionToken(r), h.client(r)); err != nil {
+	if err := h.service.Logout(r.Context(), sessionToken(r), h.Client(r)); err != nil {
 		h.internalError(w, "logout", err)
 		return
 	}
@@ -95,7 +96,7 @@ func (h *Handler) RequireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		account, err := h.service.Authenticate(r.Context(), sessionToken(r))
 		if errors.Is(err, ErrNoSession) {
-			httpapi.WriteError(w, http.StatusUnauthorized, "no_session", "Entre na sua conta para continuar.")
+			writeNoSession(w)
 			return
 		}
 		if err != nil {
@@ -108,16 +109,28 @@ func (h *Handler) RequireSession(next http.Handler) http.Handler {
 
 // RequireAdmin protege uma rota só de administradores: os demais recebem 403.
 func (h *Handler) RequireAdmin(next http.Handler) http.Handler {
+	return h.requireRole(next, Account.IsAdmin, "Só administradores podem fazer isso.")
+}
+
+// RequireManager protege uma rota de administradores e líderes. Quais pessoas cada um vê é
+// decidido na consulta ao banco.
+func (h *Handler) RequireManager(next http.Handler) http.Handler {
+	return h.requireRole(next, func(a Account) bool { return a.IsAdmin() || a.IsLeader },
+		"Só administradores e líderes podem fazer isso.")
+}
+
+func (h *Handler) requireRole(next http.Handler, allowed func(Account) bool, message string) http.Handler {
 	return h.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if account, _ := FromContext(r.Context()); account.Role != store.UserRoleAdmin {
-			httpapi.WriteError(w, http.StatusForbidden, "forbidden", "Só administradores podem fazer isso.")
+		if account, _ := FromContext(r.Context()); !allowed(account) {
+			httpapi.WriteError(w, http.StatusForbidden, "forbidden", message)
 			return
 		}
 		next.ServeHTTP(w, r)
 	}))
 }
 
-func (h *Handler) client(r *http.Request) Client {
+// Client diz de onde veio a requisição, para a auditoria.
+func (h *Handler) Client(r *http.Request) Client {
 	client := Client{UserAgent: r.UserAgent()}
 	if ip, err := netip.ParseAddr(httpapi.ClientIP(r, h.trustProxy)); err == nil {
 		client.IP = &ip
@@ -129,6 +142,10 @@ func (h *Handler) client(r *http.Request) Client {
 func (h *Handler) internalError(w http.ResponseWriter, action string, err error) {
 	h.logger.Error("falha em contas", "action", action, "error", err)
 	httpapi.WriteError(w, http.StatusInternalServerError, "internal", "Algo deu errado. Tente de novo em instantes.")
+}
+
+func writeNoSession(w http.ResponseWriter) {
+	httpapi.WriteError(w, http.StatusUnauthorized, "no_session", "Entre na sua conta para continuar.")
 }
 
 func writeAccount(w http.ResponseWriter, account Account) {

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useRevalidator } from 'react-router'
+import { ActivationButton } from '../components/ActivationButton'
 import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -10,7 +11,7 @@ import { Icon } from '../components/Icon'
 import { Note } from '../components/Note'
 import { PageHeader } from '../components/PageHeader'
 import { Skeleton } from '../components/Skeleton'
-import { api, ApiError } from '../lib/api'
+import { api, ApiError, messageOf } from '../lib/api'
 import {
   accessView,
   formatDeadline,
@@ -22,10 +23,6 @@ import {
 import { useSession } from '../lib/session'
 
 type NewLink = { account: Account; url: string; expiresAt: string }
-
-function messageOf(cause: unknown): string {
-  return cause instanceof ApiError ? cause.message : 'Algo deu errado. Tente de novo em instantes.'
-}
 
 /** Acessos: o administrador gera o link de convite ou de redefinição e o entrega à pessoa. */
 export function AcessosPage() {
@@ -48,6 +45,16 @@ export function AcessosPage() {
       })
     return () => controller.abort()
   }, [attempt])
+
+  // O link pendente é cancelado e a liderança não volta: igual ao que o backend faz.
+  function changeActivation(account: Account, isActive: boolean) {
+    if (link?.account.id === account.id) setLink(null)
+    setAccounts((current) =>
+      current?.map((item) =>
+        item.id === account.id ? { ...item, isActive, linkExpiresAt: null, leadsTeams: [] } : item,
+      ) ?? null,
+    )
+  }
 
   function retry() {
     setLoadError('')
@@ -116,6 +123,21 @@ export function AcessosPage() {
         )
       },
     },
+    {
+      key: 'activation',
+      header: 'Conta',
+      cell: (account) =>
+        account.email === session.email ? null : (
+          <ActivationButton
+            userId={account.id}
+            name={account.name}
+            isActive={account.isActive}
+            leadsTeams={account.leadsTeams}
+            size="sm"
+            onChanged={(isActive) => changeActivation(account, isActive)}
+          />
+        ),
+    },
   ]
 
   const found = accounts && searchAccounts(accounts, query)
@@ -125,7 +147,7 @@ export function AcessosPage() {
       <PageHeader
         eyebrow="Administração"
         title="Acessos"
-        sub="Gere o link para a pessoa criar ou trocar a senha e entregue por um canal seguro."
+        sub="Gere o link para a pessoa criar ou trocar a senha, entregue por um canal seguro e desative quem saiu."
       />
       {error && <Note tone="bad">{error}</Note>}
       {link && <LinkCard key={link.url} link={link} onClose={() => setLink(null)} />}

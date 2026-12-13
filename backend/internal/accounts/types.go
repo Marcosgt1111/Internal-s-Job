@@ -37,7 +37,7 @@ var (
 
 	// ErrInvalidLink não diz se o link nunca existiu, venceu, já foi usado ou foi trocado.
 	ErrInvalidLink     = errors.New("link de senha inválido")
-	ErrOwnAccount      = errors.New("o administrador não gera link para a própria conta")
+	ErrOwnAccount      = errors.New("o administrador não faz isso com a própria conta")
 	ErrAccountNotFound = errors.New("conta inexistente")
 	ErrInactiveAccount = errors.New("conta desativada")
 )
@@ -56,6 +56,10 @@ type Account struct {
 	Email      string
 	Role       store.UserRole
 	IsLeader   bool
+}
+
+func (a Account) IsAdmin() bool {
+	return a.Role == store.UserRoleAdmin
 }
 
 type loginRequest struct {
@@ -85,6 +89,7 @@ type accountResponse struct {
 	IsActive      bool           `json:"isActive"`
 	HasPassword   bool           `json:"hasPassword"`
 	LinkExpiresAt *time.Time     `json:"linkExpiresAt"` // nil: sem link pendente
+	LeadsTeams    []string       `json:"leadsTeams"`    // ficam sem líder se a conta for desativada
 }
 
 type checkLinkRequest struct {

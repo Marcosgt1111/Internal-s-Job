@@ -12,6 +12,11 @@ export class ApiError extends Error {
 }
 
 const connectionMessage = 'Não conseguimos falar com o servidor. Tente de novo em instantes.'
+/** Texto do erro para mostrar à pessoa. */
+export function messageOf(cause: unknown): string {
+  return cause instanceof ApiError ? cause.message : 'Algo deu errado. Tente de novo em instantes.'
+}
+
 /** Espera máxima por uma resposta, para a tela não ficar parada com o servidor fora. */
 const timeoutMs = 15_000
 

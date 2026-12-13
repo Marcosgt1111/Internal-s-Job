@@ -1,5 +1,6 @@
 import type { IconName } from './icons'
 import { paths } from './paths'
+import { matchesText } from './text'
 
 /** Conta com a situação do acesso, como o backend devolve. */
 export type Account = {
@@ -11,6 +12,8 @@ export type Account = {
   hasPassword: boolean
   /** Prazo do link pendente, ou null quando não há um. */
   linkExpiresAt: string | null
+  /** Times que ficam sem líder se a conta for desativada. */
+  leadsTeams: string[]
 }
 
 /**
@@ -49,12 +52,7 @@ export function linkActionLabel({ hasPassword, linkExpiresAt }: Account): string
 
 /** Busca por nome ou e-mail, sem diferenciar maiúsculas nem acentos. */
 export function searchAccounts(accounts: ReadonlyArray<Account>, query: string): Account[] {
-  const wanted = normalize(query.trim())
-  return accounts.filter((account) => normalize(`${account.name} ${account.email}`).includes(wanted))
-}
-
-function normalize(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  return accounts.filter((account) => matchesText(`${account.name} ${account.email}`, query))
 }
 
 export function formatDeadline(iso: string): string {
