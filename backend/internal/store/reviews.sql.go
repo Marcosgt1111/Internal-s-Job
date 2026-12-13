@@ -11,17 +11,161 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const getLatestReviewDate = `-- name: GetLatestReviewDate :one
-SELECT review_date
-FROM performance_reviews
-WHERE employee_id = $1
-ORDER BY review_date DESC
-LIMIT 1
+const createReview = `-- name: CreateReview :one
+INSERT INTO performance_reviews (employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id
 `
 
-func (q *Queries) GetLatestReviewDate(ctx context.Context, employeeID int64) (pgtype.Date, error) {
-	row := q.db.QueryRow(ctx, getLatestReviewDate, employeeID)
-	var review_date pgtype.Date
-	err := row.Scan(&review_date)
-	return review_date, err
+type CreateReviewParams struct {
+	EmployeeID     int64
+	ReviewerUserID int64
+	ReviewDate     pgtype.Date
+	Score          int16
+	Deliveries     string
+	Strengths      string
+	Improvements   string
+}
+
+func (q *Queries) CreateReview(ctx context.Context, arg CreateReviewParams) (int64, error) {
+	row := q.db.QueryRow(ctx, createReview,
+		arg.EmployeeID,
+		arg.ReviewerUserID,
+		arg.ReviewDate,
+		arg.Score,
+		arg.Deliveries,
+		arg.Strengths,
+		arg.Improvements,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
+const getReviewSubject = `-- name: GetReviewSubject :one
+SELECT e.id, e.hire_date, u.is_active, t.leader_id
+FROM employees e
+JOIN users u ON u.id = e.user_id
+LEFT JOIN teams t ON t.id = e.team_id
+WHERE e.id = $1
+    AND ($2::boolean OR (u.is_active AND t.leader_id = $3::bigint))
+`
+
+type GetReviewSubjectParams struct {
+	ID               int64
+	IsAdmin          bool
+	ViewerEmployeeID int64
+}
+
+type GetReviewSubjectRow struct {
+	ID       int64
+	HireDate pgtype.Date
+	IsActive bool
+	LeaderID pgtype.Int8
+}
+
+// Quem será avaliado, com o mesmo alcance das consultas de colaboradores. Roda depois de
+// LockEmployee, para ler o time que está valendo.
+func (q *Queries) GetReviewSubject(ctx context.Context, arg GetReviewSubjectParams) (GetReviewSubjectRow, error) {
+	row := q.db.QueryRow(ctx, getReviewSubject, arg.ID, arg.IsAdmin, arg.ViewerEmployeeID)
+	var i GetReviewSubjectRow
+	err := row.Scan(
+		&i.ID,
+		&i.HireDate,
+		&i.IsActive,
+		&i.LeaderID,
+	)
+	return i, err
+}
+
+const getReviewedEmployeeID = `-- name: GetReviewedEmployeeID :one
+SELECT employee_id FROM performance_reviews WHERE id = $1
+`
+
+func (q *Queries) GetReviewedEmployeeID(ctx context.Context, id int64) (int64, error) {
+	row := q.db.QueryRow(ctx, getReviewedEmployeeID, id)
+	var employee_id int64
+	err := row.Scan(&employee_id)
+	return employee_id, err
+}
+
+const listEmployeeReviews = `-- name: ListEmployeeReviews :many
+SELECT r.id, r.review_date, r.score, r.deliveries, r.strengths, r.improvements,
+    r.reviewer_user_id, r.created_at,
+    COALESCE(e.full_name, NULLIF(u.name, ''), 'Administração')::text AS reviewer_name
+FROM performance_reviews r
+JOIN users u ON u.id = r.reviewer_user_id
+LEFT JOIN employees e ON e.user_id = u.id
+WHERE r.employee_id = $1
+ORDER BY r.review_date DESC
+`
+
+type ListEmployeeReviewsRow struct {
+	ID             int64
+	ReviewDate     pgtype.Date
+	Score          int16
+	Deliveries     string
+	Strengths      string
+	Improvements   string
+	ReviewerUserID int64
+	CreatedAt      pgtype.Timestamptz
+	ReviewerName   string
+}
+
+// Sem nome, quem avaliou aparece como "Administração": o e-mail não é mostrado a líderes.
+func (q *Queries) ListEmployeeReviews(ctx context.Context, employeeID int64) ([]ListEmployeeReviewsRow, error) {
+	rows, err := q.db.Query(ctx, listEmployeeReviews, employeeID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEmployeeReviewsRow{}
+	for rows.Next() {
+		var i ListEmployeeReviewsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ReviewDate,
+			&i.Score,
+			&i.Deliveries,
+			&i.Strengths,
+			&i.Improvements,
+			&i.ReviewerUserID,
+			&i.CreatedAt,
+			&i.ReviewerName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateReview = `-- name: UpdateReview :exec
+UPDATE performance_reviews SET
+    review_date = $2, score = $3, deliveries = $4, strengths = $5, improvements = $6
+WHERE id = $1
+`
+
+type UpdateReviewParams struct {
+	ID           int64
+	ReviewDate   pgtype.Date
+	Score        int16
+	Deliveries   string
+	Strengths    string
+	Improvements string
+}
+
+func (q *Queries) UpdateReview(ctx context.Context, arg UpdateReviewParams) error {
+	_, err := q.db.Exec(ctx, updateReview,
+		arg.ID,
+		arg.ReviewDate,
+		arg.Score,
+		arg.Deliveries,
+		arg.Strengths,
+		arg.Improvements,
+	)
+	return err
 }

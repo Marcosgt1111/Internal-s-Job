@@ -203,3 +203,12 @@
 .app .dialog p{margin:12px 0;color:var(--muted)}
 .app .dialog strong{color:var(--text);font-weight:500}
 .app .dialog .actions{justify-content:flex-end;padding-top:12px}
+
+/* Tela Registrar feedback */
+.app .eyebrow a{text-decoration:none}
+.app .eyebrow a:hover{text-decoration:underline}
+.app .date-field{max-width:240px}
+.app .saved:focus{outline:none}
+.app .saved .actions{padding-top:14px}
+.app .correct{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0 16px}
+.app .dialog .field{margin-bottom:14px}

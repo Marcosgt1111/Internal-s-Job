@@ -27,19 +27,6 @@ var (
 	ErrUnknownOption  = errors.New("time ou cargo inexistente")
 )
 
-// FieldError aponta o campo inválido do formulário. Code identifica o campo no frontend.
-type FieldError struct {
-	Code, Message string
-}
-
-func (e *FieldError) Error() string { return e.Message }
-
-// Viewer é quem está consultando. O valor zero não enxerga ninguém.
-type Viewer struct {
-	IsAdmin    bool
-	EmployeeID int64 // zero: sem cadastro de colaborador
-}
-
 type employeeRequest struct {
 	Name           string `json:"name"`
 	Email          string `json:"email"`
@@ -54,33 +41,29 @@ type createdResponse struct {
 	ID int64 `json:"id"`
 }
 
-type nextFeedback struct {
-	DueDate      httpapi.Date   `json:"dueDate"`
-	Status       reviews.Status `json:"status"`
-	DaysUntilDue int            `json:"daysUntilDue"`
-}
-
 type employeeSummary struct {
-	ID           int64               `json:"id"`
-	Name         string              `json:"name"`
-	Title        string              `json:"title"`
-	Level        store.PositionLevel `json:"level"`
-	Team         *string             `json:"team"`
-	StudyArea    string              `json:"studyArea"`
-	HireDate     httpapi.Date        `json:"hireDate"`
-	IsActive     bool                `json:"isActive"`
-	AverageScore *float64            `json:"averageScore"` // nil: sem feedback
-	NextFeedback nextFeedback        `json:"nextFeedback"`
+	ID           int64                `json:"id"`
+	Name         string               `json:"name"`
+	Title        string               `json:"title"`
+	Level        store.PositionLevel  `json:"level"`
+	Team         *string              `json:"team"`
+	StudyArea    string               `json:"studyArea"`
+	HireDate     httpapi.Date         `json:"hireDate"`
+	IsActive     bool                 `json:"isActive"`
+	AverageScore *float64             `json:"averageScore"` // nil: sem feedback
+	CanReview    bool                 `json:"canReview"`    // quem consulta pode registrar um feedback agora
+	NextFeedback reviews.NextFeedback `json:"nextFeedback"`
 }
 
 type review struct {
-	ID           int64        `json:"id"`
-	Date         httpapi.Date `json:"date"`
-	Score        int16        `json:"score"`
-	Reviewer     string       `json:"reviewer"`
-	Deliveries   string       `json:"deliveries"`
-	Strengths    string       `json:"strengths"`
-	Improvements string       `json:"improvements"`
+	ID           int64           `json:"id"`
+	Date         httpapi.Date    `json:"date"`
+	Score        int16           `json:"score"`
+	Reviewer     string          `json:"reviewer"`
+	Deliveries   string          `json:"deliveries"`
+	Strengths    string          `json:"strengths"`
+	Improvements string          `json:"improvements"`
+	EditWindow   *reviews.Window `json:"editWindow"` // nil: quem consulta não pode corrigir
 }
 
 // careerStep é um cargo que a pessoa teve. A justificativa é a da promoção que levou a ele.
@@ -93,20 +76,21 @@ type careerStep struct {
 }
 
 type profile struct {
-	ID             int64               `json:"id"`
-	Name           string              `json:"name"`
-	Title          string              `json:"title"`
-	Level          store.PositionLevel `json:"level"`
-	Team           *string             `json:"team"`
-	Department     *string             `json:"department"`
-	Leader         *string             `json:"leader"` // nil: time sem líder, ou a própria pessoa lidera
-	HireDate       httpapi.Date        `json:"hireDate"`
-	StudyArea      string              `json:"studyArea"`
-	Specialization string              `json:"specialization"`
-	IsActive       bool                `json:"isActive"`
-	NextFeedback   nextFeedback        `json:"nextFeedback"`
-	Reviews        []review            `json:"reviews"`
-	Career         []careerStep        `json:"career"`
+	ID              int64                `json:"id"`
+	Name            string               `json:"name"`
+	Title           string               `json:"title"`
+	Level           store.PositionLevel  `json:"level"`
+	Team            *string              `json:"team"`
+	Department      *string              `json:"department"`
+	Leader          *string              `json:"leader"` // nil: time sem líder, ou a própria pessoa lidera
+	HireDate        httpapi.Date         `json:"hireDate"`
+	StudyArea       string               `json:"studyArea"`
+	Specialization  string               `json:"specialization"`
+	IsActive        bool                 `json:"isActive"`
+	NextFeedback    reviews.NextFeedback `json:"nextFeedback"`
+	NewReviewWindow *reviews.Window      `json:"newReviewWindow"` // nil: quem consulta não pode avaliar agora
+	Reviews         []review             `json:"reviews"`
+	Career          []careerStep         `json:"career"`
 	// Admin só existe na resposta para administradores: líderes não recebem nem o campo.
 	Admin *adminProfile `json:"admin,omitempty"`
 }

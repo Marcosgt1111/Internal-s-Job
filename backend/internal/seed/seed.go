@@ -191,7 +191,7 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 		if leader, ok := leaders[p.team]; ok && leader != p.slug {
 			reviewer = users[leader]
 		}
-		err = q.CreateReview(ctx, store.CreateReviewParams{
+		_, err = q.CreateReview(ctx, store.CreateReviewParams{
 			EmployeeID:     employeeID,
 			ReviewerUserID: reviewer,
 			ReviewDate:     pgDate(lastCycleStart(today, p.dueInDays)),

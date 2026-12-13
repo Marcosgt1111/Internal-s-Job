@@ -47,7 +47,7 @@ O backend não recarrega sozinho. Depois de mudar o código Go, rode `docker com
 | Usuário | Quem usa | Pode |
 |---|---|---|
 | `POSTGRES_USER` (dono) | Serviço `migrate` e testes | Criar e alterar tabelas |
-| `ijs_app` | API e seed | Ler e gravar dados. Não altera tabelas, a auditoria (`audit_log`) nem o histórico de migrações |
+| `ijs_app` | API e seed | Ler e gravar dados. Não altera tabelas, a auditoria (`audit_log`) nem o histórico de migrações, e não apaga feedbacks |
 
 O `ijs_app` é criado por `docker/postgres/02-create-app-role.sh` na primeira subida do volume. Se o volume já existia antes desse script, rode uma vez:
 
@@ -114,6 +114,16 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - `users.is_active` é a única marca de conta ativa.
 - `audit_log` registra `employee.created`, `employee.updated`, `account.deactivated` e `account.reactivated`. Guarda nomes de campos e ids, nunca salário, e-mail ou textos pessoais.
 
+## Feedbacks
+
+- O líder avalia as pessoas ativas dos times que lidera. O administrador avalia quem está sem líder, sem time ou lidera o próprio time, e não avalia quem tem líder. Ninguém avalia a si mesmo.
+- A nota é inteira, de 1 a 5. Entregas é obrigatório, e cada texto aceita até 4.000 caracteres.
+- A data da conversa vai até hoje, é posterior ao último feedback e não é anterior à admissão nem a 6 meses atrás.
+- Quem registrou pode corrigir por 24 horas, enquanto o feedback for o último da pessoa e ela continuar ao seu alcance. Ninguém apaga.
+- As permissões são conferidas de novo ao salvar: a pessoa pode ter mudado de time com o formulário aberto.
+- Se a sessão vencer com o formulário aberto, a tela pede a senha e salva sem perder o texto. Nada fica guardado no navegador.
+- `audit_log` registra `review.created` e `review.updated`, com ids e nomes dos campos corrigidos, nunca a nota nem os textos. A versão anterior de um feedback corrigido não é guardada.
+
 ## Estrutura
 
 - `backend/cmd/api`: entrada da API
@@ -124,7 +134,7 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - `backend/db/queries`: consultas usadas pelo sqlc
 - `backend/internal/accounts`: login, sessões, links de senha, ativação de contas e quem está usando o sistema
 - `backend/internal/employees`: cadastro, lista e perfil dos colaboradores
-- `backend/internal/reviews`: regras dos alertas de 6 meses
+- `backend/internal/reviews`: registro e correção de feedbacks, quem avalia quem e prazos de 6 meses
 - `backend/internal/store`: código gerado pelo sqlc (não editar)
 - `backend/internal/platform`: configuração, banco e HTTP
 - `backend/tests/integration`: testes com PostgreSQL real

@@ -6,6 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { LoadState } from '../components/LoadState'
 import { Note } from '../components/Note'
 import { PageHeader } from '../components/PageHeader'
+import { ReviewText } from '../components/ReviewText'
 import { ScoreBars } from '../components/ScoreBars'
 import { StatusBadge } from '../components/StatusBadge'
 import { buttonClass } from '../lib/classes'
@@ -24,7 +25,7 @@ import { paths } from '../lib/paths'
 import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
 
-/** Perfil: dados e histórico, só leitura. O backend decide quem pode abrir e o que vem. */
+/** Perfil: dados e histórico. O backend decide quem pode abrir e o que vem. */
 export function PerfilPage() {
   const { id = '' } = useParams()
   const { data: person, error, reload } = useApi<Profile>(`/employees/${encodeURIComponent(id)}`)
@@ -58,6 +59,7 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
   const session = useSession()
   const notice = useLocation().state as ProfileNotice | null
   const { admin } = person
+  const canReview = person.newReviewWindow !== null
   const latest = person.reviews.at(0)
   const teamsLed = admin?.leadsTeams.map((team) => team.name) ?? []
 
@@ -68,9 +70,9 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
         eyebrow={[levelLabel(person.level), person.team ?? 'Sem time', person.department].filter(Boolean).join(' · ')}
         title={person.name}
         actions={
-          admin && (
+          (admin || canReview) && (
             <div className="actions">
-              {session.employeeId !== person.id && (
+              {admin && session.employeeId !== person.id && (
                 <ActivationButton
                   userId={admin.userId}
                   name={person.name}
@@ -79,9 +81,19 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
                   onChanged={onChanged}
                 />
               )}
-              <Link className={buttonClass()} to={paths.editarColaborador(person.id)}>
-                Editar
-              </Link>
+              {admin && (
+                <Link
+                  className={buttonClass(canReview ? 'ghost' : 'solid')}
+                  to={paths.editarColaborador(person.id)}
+                >
+                  Editar
+                </Link>
+              )}
+              {canReview && (
+                <Link className={buttonClass()} to={paths.feedback(person.id)}>
+                  Registrar feedback
+                </Link>
+              )}
             </div>
           )
         }
@@ -116,7 +128,7 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
           <Card className="side" title="Desempenho por ciclo" aside={<span className="small muted">escala de 1 a 5</span>}>
             <ScoreBars reviews={person.reviews} />
           </Card>
-          <FeedbackCard latest={latest} older={person.reviews.slice(1)} />
+          <FeedbackCard personId={person.id} latest={latest} older={person.reviews.slice(1)} />
         </div>
       ) : (
         <Card className="mt" title="Feedbacks">
@@ -159,11 +171,20 @@ function NextFeedbackCard({ person, lastReview }: { person: Profile; lastReview:
       <p className="small muted gap-top">
         Prazo em {longDate(dueDate)}. Conta 6 meses a partir {start}.
       </p>
+      {person.newReviewWindow && (
+        <div className="actions mt">
+          <Link className={buttonClass('solid', 'sm')} to={paths.feedback(person.id)}>
+            Registrar agora
+          </Link>
+        </div>
+      )}
     </Card>
   )
 }
 
-function FeedbackCard({ latest, older }: { latest: Review; older: ReadonlyArray<Review> }) {
+type FeedbackCardProps = { personId: number; latest: Review; older: ReadonlyArray<Review> }
+
+function FeedbackCard({ personId, latest, older }: FeedbackCardProps) {
   return (
     <Card
       className="main"
@@ -175,6 +196,14 @@ function FeedbackCard({ latest, older }: { latest: Review; older: ReadonlyArray<
       }
     >
       <ReviewText review={latest} />
+      {latest.editWindow && (
+        <div className="correct">
+          <Link className={buttonClass('ghost', 'sm')} to={paths.corrigirFeedback(personId, latest.id)}>
+            Corrigir
+          </Link>
+          <span className="small muted">Disponível só para você, até 24 horas depois do registro.</span>
+        </div>
+      )}
       {older.length > 0 && (
         <div className="older">
           <h3>Feedbacks anteriores</h3>
@@ -191,24 +220,6 @@ function FeedbackCard({ latest, older }: { latest: Review; older: ReadonlyArray<
         </div>
       )}
     </Card>
-  )
-}
-
-function ReviewText({ review }: { review: Review }) {
-  const parts = [
-    { label: 'Entregas', text: review.deliveries },
-    { label: 'Pontos fortes', text: review.strengths },
-    { label: 'A desenvolver', text: review.improvements },
-  ].filter((part) => part.text)
-  return (
-    <dl className="quotes">
-      {parts.map(({ label, text }) => (
-        <div className="quote" key={label}>
-          <dt>{label}</dt>
-          <dd>{text}</dd>
-        </div>
-      ))}
-    </dl>
   )
 }
 

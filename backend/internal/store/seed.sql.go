@@ -51,34 +51,6 @@ func (q *Queries) CreatePromotionIfMissing(ctx context.Context, arg CreatePromot
 	return err
 }
 
-const createReview = `-- name: CreateReview :exec
-INSERT INTO performance_reviews (employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-`
-
-type CreateReviewParams struct {
-	EmployeeID     int64
-	ReviewerUserID int64
-	ReviewDate     pgtype.Date
-	Score          int16
-	Deliveries     string
-	Strengths      string
-	Improvements   string
-}
-
-func (q *Queries) CreateReview(ctx context.Context, arg CreateReviewParams) error {
-	_, err := q.db.Exec(ctx, createReview,
-		arg.EmployeeID,
-		arg.ReviewerUserID,
-		arg.ReviewDate,
-		arg.Score,
-		arg.Deliveries,
-		arg.Strengths,
-		arg.Improvements,
-	)
-	return err
-}
-
 const setTeamLeader = `-- name: SetTeamLeader :exec
 UPDATE teams SET leader_id = $2 WHERE id = $1
 `

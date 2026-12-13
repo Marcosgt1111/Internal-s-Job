@@ -195,59 +195,10 @@ func (q *Queries) ListEmployeePromotions(ctx context.Context, employeeID int64) 
 	return items, nil
 }
 
-const listEmployeeReviews = `-- name: ListEmployeeReviews :many
-SELECT r.id, r.review_date, r.score, r.deliveries, r.strengths, r.improvements,
-    COALESCE(e.full_name, NULLIF(u.name, ''), 'Administração')::text AS reviewer_name
-FROM performance_reviews r
-JOIN users u ON u.id = r.reviewer_user_id
-LEFT JOIN employees e ON e.user_id = u.id
-WHERE r.employee_id = $1
-ORDER BY r.review_date DESC
-`
-
-type ListEmployeeReviewsRow struct {
-	ID           int64
-	ReviewDate   pgtype.Date
-	Score        int16
-	Deliveries   string
-	Strengths    string
-	Improvements string
-	ReviewerName string
-}
-
-// Sem nome, quem avaliou aparece como "Administração": o e-mail não é mostrado a líderes.
-func (q *Queries) ListEmployeeReviews(ctx context.Context, employeeID int64) ([]ListEmployeeReviewsRow, error) {
-	rows, err := q.db.Query(ctx, listEmployeeReviews, employeeID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListEmployeeReviewsRow{}
-	for rows.Next() {
-		var i ListEmployeeReviewsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.ReviewDate,
-			&i.Score,
-			&i.Deliveries,
-			&i.Strengths,
-			&i.Improvements,
-			&i.ReviewerName,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listEmployees = `-- name: ListEmployees :many
 
 SELECT e.id, e.full_name, e.hire_date, e.study_area, u.is_active,
-    p.title, p.level, t.name AS team_name,
+    p.title, p.level, t.name AS team_name, t.leader_id,
     r.last_review_date, COALESCE(r.average_score, 0)::float8 AS average_score
 FROM employees e
 JOIN users u ON u.id = e.user_id
@@ -276,6 +227,7 @@ type ListEmployeesRow struct {
 	Title          string
 	Level          PositionLevel
 	TeamName       pgtype.Text
+	LeaderID       pgtype.Int8
 	LastReviewDate pgtype.Date
 	AverageScore   float64
 }
@@ -301,6 +253,7 @@ func (q *Queries) ListEmployees(ctx context.Context, arg ListEmployeesParams) ([
 			&i.Title,
 			&i.Level,
 			&i.TeamName,
+			&i.LeaderID,
 			&i.LastReviewDate,
 			&i.AverageScore,
 		); err != nil {

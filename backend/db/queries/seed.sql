@@ -40,10 +40,6 @@ UPDATE teams SET leader_id = $2 WHERE id = $1;
 -- name: CountEmployeeReviews :one
 SELECT count(*) FROM performance_reviews WHERE employee_id = $1;
 
--- name: CreateReview :exec
-INSERT INTO performance_reviews (employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements)
-VALUES ($1, $2, $3, $4, $5, $6, $7);
-
 -- name: CreatePromotionIfMissing :exec
 INSERT INTO promotions (employee_id, old_position_id, new_position_id, effective_date, justification)
 SELECT @employee_id::bigint, @old_position_id::bigint, @new_position_id::bigint,

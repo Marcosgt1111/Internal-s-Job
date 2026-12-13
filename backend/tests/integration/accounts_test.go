@@ -18,6 +18,7 @@ import (
 	"internaljobsite/internal/accounts"
 	"internaljobsite/internal/employees"
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/reviews"
 )
 
 const sessionCookie = "__Host-ijs_session"
@@ -34,7 +35,8 @@ func newAccounts(t *testing.T) (*accounts.Service, http.Handler) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	handler := accounts.NewHandler(service, logger, true)
 	people := employees.NewHandler(employees.NewService(pool, time.UTC), handler, logger)
-	return service, httpapi.NewHandler(pool, logger, handler, people)
+	feedback := reviews.NewHandler(reviews.NewService(pool, time.UTC), handler, logger)
+	return service, httpapi.NewHandler(pool, logger, handler, people, feedback)
 }
 
 func setPassword(t *testing.T, userID int64) {

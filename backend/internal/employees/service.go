@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"internaljobsite/internal/accounts"
 	"internaljobsite/internal/platform/httpapi"
 	"internaljobsite/internal/reviews"
 	"internaljobsite/internal/store"
@@ -29,7 +30,7 @@ func NewService(pool *pgxpool.Pool, location *time.Location) *Service {
 }
 
 // list devolve as pessoas que viewer pode ver, com o prazo mais urgente primeiro.
-func (s *Service) list(ctx context.Context, viewer Viewer) ([]employeeSummary, error) {
+func (s *Service) list(ctx context.Context, viewer accounts.Viewer) ([]employeeSummary, error) {
 	rows, err := s.queries.ListEmployees(ctx, store.ListEmployeesParams{
 		IsAdmin: viewer.IsAdmin, ViewerEmployeeID: viewer.EmployeeID,
 	})
@@ -39,10 +40,15 @@ func (s *Service) list(ctx context.Context, viewer Viewer) ([]employeeSummary, e
 	today := s.today()
 	list := make([]employeeSummary, len(rows))
 	for i, row := range rows {
+		subject := reviews.Subject{
+			EmployeeID: row.ID, IsActive: row.IsActive, LeaderID: row.LeaderID.Int64,
+			HireDate: row.HireDate.Time, LastReview: dateOrNil(row.LastReviewDate),
+		}
 		list[i] = employeeSummary{
 			ID: row.ID, Name: row.FullName, Title: row.Title, Level: row.Level, Team: textOrNil(row.TeamName),
 			StudyArea: row.StudyArea, HireDate: httpapi.Date(row.HireDate.Time), IsActive: row.IsActive,
-			NextFeedback: nextFeedbackFor(row.HireDate, row.LastReviewDate, today),
+			CanReview:    reviews.NewReviewWindow(viewer, subject, today) != nil,
+			NextFeedback: reviews.NextFeedbackFor(subject.HireDate, subject.LastReview, today),
 		}
 		if row.LastReviewDate.Valid {
 			average := math.Round(row.AverageScore*10) / 10
@@ -58,7 +64,7 @@ func (s *Service) list(ctx context.Context, viewer Viewer) ([]employeeSummary, e
 
 // profile devolve uma pessoa que viewer pode ver. Salário e dados da conta só vão para
 // administradores.
-func (s *Service) profile(ctx context.Context, viewer Viewer, id int64) (profile, error) {
+func (s *Service) profile(ctx context.Context, viewer accounts.Viewer, id int64) (profile, error) {
 	row, err := s.queries.GetEmployee(ctx, store.GetEmployeeParams{
 		ID: id, IsAdmin: viewer.IsAdmin, ViewerEmployeeID: viewer.EmployeeID,
 	})
@@ -92,11 +98,17 @@ func (s *Service) profile(ctx context.Context, viewer Viewer, id int64) (profile
 			Deliveries: r.Deliveries, Strengths: r.Strengths, Improvements: r.Improvements,
 		}
 	}
-	var lastReview pgtype.Date
-	if len(reviewRows) > 0 {
-		lastReview = reviewRows[0].ReviewDate
+	now := time.Now().In(s.location)
+	subject := reviews.Subject{
+		EmployeeID: row.ID, IsActive: row.IsActive, LeaderID: row.LeaderID.Int64,
+		HireDate: row.HireDate.Time, LastReview: reviews.LastDate(reviewRows),
 	}
-	result.NextFeedback = nextFeedbackFor(row.HireDate, lastReview, s.today())
+	result.NewReviewWindow = reviews.NewReviewWindow(viewer, subject, reviews.DateOf(now))
+	result.NextFeedback = reviews.NextFeedbackFor(subject.HireDate, subject.LastReview, reviews.DateOf(now))
+	if len(reviewRows) > 0 {
+		// Só o último feedback pode ser corrigido.
+		result.Reviews[0].EditWindow = reviews.EditWindow(viewer, subject, reviewRows, now)
+	}
 
 	if viewer.IsAdmin {
 		hasHistory := len(reviewRows) > 0 || len(promotions) > 0
@@ -169,19 +181,15 @@ func careerOf(row store.GetEmployeeRow, promotions []store.ListEmployeePromotion
 	return append(steps, first)
 }
 
-func nextFeedbackFor(hireDate, lastReview pgtype.Date, today time.Time) nextFeedback {
-	var last *time.Time
-	if lastReview.Valid {
-		last = &lastReview.Time
-	}
-	alert := reviews.AlertFor(hireDate.Time, last, today)
-	return nextFeedback{
-		DueDate: httpapi.Date(alert.DueDate), Status: alert.Status, DaysUntilDue: alert.DaysUntilDue,
-	}
-}
-
 func (s *Service) today() time.Time {
 	return reviews.DateOf(time.Now().In(s.location))
+}
+
+func dateOrNil(date pgtype.Date) *time.Time {
+	if !date.Valid {
+		return nil
+	}
+	return &date.Time
 }
 
 func textOrNil(text pgtype.Text) *string {
