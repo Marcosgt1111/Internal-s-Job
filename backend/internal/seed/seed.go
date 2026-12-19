@@ -29,8 +29,15 @@ type person struct {
 	level                   store.PositionLevel
 	hired                   time.Time // zero: calculada para cair no prazo de dueInDays
 	study, specialization   string
-	score                   int16 // zero: ainda sem feedback
+	scores                  []int16 // um por ciclo, do mais recente ao mais antigo; vazia: sem feedback
 	dueInDays               int
+}
+
+type promotion struct {
+	slug     string
+	from, to positionKey
+	date     time.Time
+	reason   string
 }
 
 var departments = []department{
@@ -61,21 +68,29 @@ var positions = []position{
 
 var people = []person{
 	{"Helena Prado", "helena", "Plataforma", "Desenvolvedor", senior, day(2019, 7, 8),
-		"Arquitetura de software", "Sistemas distribuídos", 5, 96},
+		"Arquitetura de software", "Sistemas distribuídos", []int16{5}, 96},
 	{"Ana Ribeiro", "ana", "Plataforma", "Desenvolvedor", pleno, day(2023, 3, 6),
-		"Engenharia de software", "Sistemas distribuídos", 5, 18},
+		"Engenharia de software", "Sistemas distribuídos", []int16{5, 4, 5}, 18},
 	{"Diego Alves", "diego", "Plataforma", "Desenvolvedor", junior, time.Time{},
-		"Ciência da computação", "Back-end", 0, 5},
+		"Ciência da computação", "Back-end", nil, 5},
 	{"Bruno Costa", "bruno", "Dados", "Analista de Dados", pleno, day(2022, 10, 3),
-		"Estatística", "Análise de dados", 4, -14},
+		"Estatística", "Análise de dados", []int16{4, 3}, -14},
 	{"Igor Tavares", "igor", "Dados", "Engenheiro de Dados", specialist, day(2018, 9, 10),
-		"Engenharia de dados", "Pipelines de dados", 5, 121},
+		"Engenharia de dados", "Pipelines de dados", []int16{5}, 121},
 	{"Carla Mendes", "carla", "Design", "Designer", senior, day(2021, 1, 11),
-		"Design de interação", "Design de produto", 4, -6},
+		"Design de interação", "Design de produto", []int16{4}, -6},
 	{"Elisa Rocha", "elisa", "Contas", "Executivo de Contas", pleno, day(2023, 11, 6),
-		"Administração", "Gestão de contas", 4, 12},
+		"Administração", "Gestão de contas", []int16{4}, 12},
 	{"Felipe Nunes", "felipe", "Suporte", "Analista de Suporte", junior, day(2024, 2, 5),
-		"Redes de computadores", "Atendimento técnico", 5, 74},
+		"Redes de computadores", "Atendimento técnico", []int16{5, 5}, 74},
+}
+
+// promotions mostra uma mudança de nível e uma de cargo.
+var promotions = []promotion{
+	{"ana", positionKey{"Desenvolvedor", junior}, positionKey{"Desenvolvedor", pleno}, day(2025, 1, 6),
+		"Autonomia técnica comprovada nos últimos ciclos."},
+	{"bruno", positionKey{"Analista de Suporte", junior}, positionKey{"Analista de Dados", pleno}, day(2024, 10, 7),
+		"Migrou para a área de dados depois de automatizar os relatórios do suporte."},
 }
 
 // leaders define o líder de cada time. Times sem líder são avaliados pelo admin.
@@ -174,9 +189,6 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 	}
 
 	for _, p := range people {
-		if p.score == 0 {
-			continue
-		}
 		employeeID := employees[p.slug]
 		count, err := q.CountEmployeeReviews(ctx, employeeID)
 		if err != nil {
@@ -191,29 +203,35 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 		if leader, ok := leaders[p.team]; ok && leader != p.slug {
 			reviewer = users[leader]
 		}
-		_, err = q.CreateReview(ctx, store.CreateReviewParams{
-			EmployeeID:     employeeID,
-			ReviewerUserID: reviewer,
-			ReviewDate:     pgDate(lastCycleStart(today, p.dueInDays)),
-			Score:          p.score,
-			Deliveries:     "Entregas do ciclo registradas para demonstração.",
-			Strengths:      "Autonomia e colaboração com o time.",
-			Improvements:   "Comunicação com outras áreas.",
-		})
-		if err != nil {
-			return 0, fmt.Errorf("feedback de %s: %w", p.name, err)
+		date := lastCycleStart(today, p.dueInDays)
+		for _, score := range p.scores {
+			err := q.CreatePastReview(ctx, store.CreatePastReviewParams{
+				EmployeeID:     employeeID,
+				ReviewerUserID: reviewer,
+				ReviewDate:     pgDate(date),
+				Score:          score,
+				Deliveries:     "Entregas do ciclo registradas para demonstração.",
+				Strengths:      "Autonomia e colaboração com o time.",
+				Improvements:   "Comunicação com outras áreas.",
+			})
+			if err != nil {
+				return 0, fmt.Errorf("feedback de %s: %w", p.name, err)
+			}
+			date = reviews.AddMonths(date, -reviews.IntervalMonths)
 		}
 	}
 
-	err = q.CreatePromotionIfMissing(ctx, store.CreatePromotionIfMissingParams{
-		EmployeeID:    employees["ana"],
-		OldPositionID: positionIDs[positionKey{"Desenvolvedor", junior}],
-		NewPositionID: positionIDs[positionKey{"Desenvolvedor", pleno}],
-		EffectiveDate: pgDate(day(2025, 1, 6)),
-		Justification: "Autonomia técnica comprovada nos últimos ciclos.",
-	})
-	if err != nil {
-		return 0, fmt.Errorf("promoção: %w", err)
+	for _, p := range promotions {
+		err := q.CreatePromotionIfMissing(ctx, store.CreatePromotionIfMissingParams{
+			EmployeeID:    employees[p.slug],
+			OldPositionID: positionIDs[p.from],
+			NewPositionID: positionIDs[p.to],
+			EffectiveDate: pgDate(p.date),
+			Justification: p.reason,
+		})
+		if err != nil {
+			return 0, fmt.Errorf("promoção de %s: %w", p.slug, err)
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {

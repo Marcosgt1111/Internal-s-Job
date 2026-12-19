@@ -22,6 +22,7 @@ var oldestHireDate = time.Date(1950, 1, 1, 0, 0, 0, 0, time.UTC)
 var (
 	// ErrNotFound também vale para quem existe, mas está fora do alcance de quem pergunta.
 	ErrNotFound       = errors.New("colaborador inexistente ou fora do alcance")
+	ErrNoRecord       = errors.New("conta sem cadastro de colaborador")
 	ErrEmailTaken     = errors.New("e-mail já usado por outra conta")
 	ErrPositionLocked = errors.New("o cargo só muda por promoção")
 	ErrUnknownOption  = errors.New("time ou cargo inexistente")
@@ -66,6 +67,12 @@ type review struct {
 	EditWindow   *reviews.Window `json:"editWindow"` // nil: quem consulta não pode corrigir
 }
 
+// pendingReview avisa a própria pessoa de uma conversa já registrada, sem nota nem textos.
+type pendingReview struct {
+	Date        httpapi.Date `json:"date"`
+	VisibleFrom time.Time    `json:"visibleFrom"`
+}
+
 // careerStep é um cargo que a pessoa teve. A justificativa é a da promoção que levou a ele.
 type careerStep struct {
 	Title         string              `json:"title"`
@@ -90,6 +97,7 @@ type profile struct {
 	NextFeedback    reviews.NextFeedback `json:"nextFeedback"`
 	NewReviewWindow *reviews.Window      `json:"newReviewWindow"` // nil: quem consulta não pode avaliar agora
 	Reviews         []review             `json:"reviews"`
+	PendingReviews  []pendingReview      `json:"pendingReviews"` // só no próprio perfil
 	Career          []careerStep         `json:"career"`
 	// Admin só existe na resposta para administradores: líderes não recebem nem o campo.
 	Admin *adminProfile `json:"admin,omitempty"`

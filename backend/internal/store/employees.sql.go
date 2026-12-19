@@ -127,12 +127,51 @@ JOIN positions p ON p.id = e.position_id
 WHERE e.id = $1
 `
 
-// Só é chamada para administradores: o salário não passa pelas outras consultas.
+// Só é chamada para administradores e para a própria pessoa, em Meu espaço: o salário não passa
+// pelas outras consultas.
 func (q *Queries) GetEmployeeSalary(ctx context.Context, id int64) (int64, error) {
 	row := q.db.QueryRow(ctx, getEmployeeSalary, id)
 	var base_salary_cents int64
 	err := row.Scan(&base_salary_cents)
 	return base_salary_cents, err
+}
+
+const getOwnEmployee = `-- name: GetOwnEmployee :one
+SELECT e.id, e.full_name, e.hire_date, p.title, p.level, t.name AS team_name,
+    l.id AS leader_id, l.full_name AS leader_name
+FROM employees e
+JOIN positions p ON p.id = e.position_id
+LEFT JOIN teams t ON t.id = e.team_id
+LEFT JOIN employees l ON l.id = t.leader_id
+WHERE e.id = $1
+`
+
+type GetOwnEmployeeRow struct {
+	ID         int64
+	FullName   string
+	HireDate   pgtype.Date
+	Title      string
+	Level      PositionLevel
+	TeamName   pgtype.Text
+	LeaderID   pgtype.Int8
+	LeaderName pgtype.Text
+}
+
+// Só para Meu espaço, sempre com o cadastro da sessão: não confere o alcance de quem consulta.
+func (q *Queries) GetOwnEmployee(ctx context.Context, id int64) (GetOwnEmployeeRow, error) {
+	row := q.db.QueryRow(ctx, getOwnEmployee, id)
+	var i GetOwnEmployeeRow
+	err := row.Scan(
+		&i.ID,
+		&i.FullName,
+		&i.HireDate,
+		&i.Title,
+		&i.Level,
+		&i.TeamName,
+		&i.LeaderID,
+		&i.LeaderName,
+	)
+	return i, err
 }
 
 const hasCareerHistory = `-- name: HasCareerHistory :one
@@ -199,23 +238,29 @@ const listEmployees = `-- name: ListEmployees :many
 
 SELECT e.id, e.full_name, e.hire_date, e.study_area, u.is_active,
     p.title, p.level, t.name AS team_name, t.leader_id,
-    r.last_review_date, COALESCE(r.average_score, 0)::float8 AS average_score
+    r.last_review_date, (r.average_score IS NOT NULL)::boolean AS has_average,
+    COALESCE(r.average_score, 0)::float8 AS average_score
 FROM employees e
 JOIN users u ON u.id = e.user_id
 JOIN positions p ON p.id = e.position_id
 LEFT JOIN teams t ON t.id = e.team_id
 LEFT JOIN (
-    SELECT employee_id, max(review_date)::date AS last_review_date, avg(score)::float8 AS average_score
+    -- A própria nota só entra na média depois do prazo de correção, como em Meu espaço.
+    SELECT employee_id, max(review_date)::date AS last_review_date,
+        avg(score) FILTER (
+            WHERE employee_id <> $1::bigint OR created_at <= $2::timestamptz
+        )::float8 AS average_score
     FROM performance_reviews
     GROUP BY employee_id
 ) r ON r.employee_id = e.id
-WHERE $1::boolean OR (u.is_active AND t.leader_id = $2::bigint)
+WHERE $3::boolean OR (u.is_active AND t.leader_id = $1::bigint)
 ORDER BY e.full_name COLLATE "pt-BR-x-icu", e.id
 `
 
 type ListEmployeesParams struct {
-	IsAdmin          bool
 	ViewerEmployeeID int64
+	OwnVisibleUntil  pgtype.Timestamptz
+	IsAdmin          bool
 }
 
 type ListEmployeesRow struct {
@@ -229,6 +274,7 @@ type ListEmployeesRow struct {
 	TeamName       pgtype.Text
 	LeaderID       pgtype.Int8
 	LastReviewDate pgtype.Date
+	HasAverage     bool
 	AverageScore   float64
 }
 
@@ -236,7 +282,7 @@ type ListEmployeesRow struct {
 // ativas dos times que lidera. Sem is_admin e sem viewer_employee_id, nada é devolvido.
 // A ordem em português põe Íris junto do I, e não depois do Z.
 func (q *Queries) ListEmployees(ctx context.Context, arg ListEmployeesParams) ([]ListEmployeesRow, error) {
-	rows, err := q.db.Query(ctx, listEmployees, arg.IsAdmin, arg.ViewerEmployeeID)
+	rows, err := q.db.Query(ctx, listEmployees, arg.ViewerEmployeeID, arg.OwnVisibleUntil, arg.IsAdmin)
 	if err != nil {
 		return nil, err
 	}
@@ -255,6 +301,7 @@ func (q *Queries) ListEmployees(ctx context.Context, arg ListEmployeesParams) ([
 			&i.TeamName,
 			&i.LeaderID,
 			&i.LastReviewDate,
+			&i.HasAverage,
 			&i.AverageScore,
 		); err != nil {
 			return nil, err

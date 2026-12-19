@@ -22,6 +22,37 @@ func (q *Queries) CountEmployeeReviews(ctx context.Context, employeeID int64) (i
 	return count, err
 }
 
+const createPastReview = `-- name: CreatePastReview :exec
+INSERT INTO performance_reviews (
+    employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements, created_at
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $3::date)
+`
+
+type CreatePastReviewParams struct {
+	EmployeeID     int64
+	ReviewerUserID int64
+	ReviewDate     pgtype.Date
+	Score          int16
+	Deliveries     string
+	Strengths      string
+	Improvements   string
+}
+
+// O registro leva a data da conversa: com a de hoje, Meu espaço esconderia o feedback por 24 horas.
+func (q *Queries) CreatePastReview(ctx context.Context, arg CreatePastReviewParams) error {
+	_, err := q.db.Exec(ctx, createPastReview,
+		arg.EmployeeID,
+		arg.ReviewerUserID,
+		arg.ReviewDate,
+		arg.Score,
+		arg.Deliveries,
+		arg.Strengths,
+		arg.Improvements,
+	)
+	return err
+}
+
 const createPromotionIfMissing = `-- name: CreatePromotionIfMissing :exec
 INSERT INTO promotions (employee_id, old_position_id, new_position_id, effective_date, justification)
 SELECT $1::bigint, $2::bigint, $3::bigint,

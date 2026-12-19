@@ -21,6 +21,7 @@ func NewHandler(service *Service, auth *accounts.Handler, logger *slog.Logger) *
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
+	mux.Handle("GET /api/me", h.auth.RequireSession(http.HandlerFunc(h.me)))
 	mux.Handle("GET /api/employees", h.auth.RequireManager(http.HandlerFunc(h.list)))
 	mux.Handle("GET /api/employees/{id}", h.auth.RequireManager(http.HandlerFunc(h.profile)))
 	mux.Handle("GET /api/employees/options", h.auth.RequireAdmin(http.HandlerFunc(h.options)))
@@ -44,6 +45,16 @@ func (h *Handler) profile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	result, err := h.service.profile(r.Context(), viewerOf(r), id)
+	if err != nil {
+		h.writeError(w, err)
+		return
+	}
+	httpapi.WriteJSON(w, http.StatusOK, result)
+}
+
+// me responde com o cadastro da sessão: nenhum id vem do endereço.
+func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
+	result, err := h.service.me(r.Context(), viewerOf(r).EmployeeID)
 	if err != nil {
 		h.writeError(w, err)
 		return
@@ -113,6 +124,9 @@ func (h *Handler) writeError(w http.ResponseWriter, err error) {
 		httpapi.WriteError(w, http.StatusUnprocessableEntity, field.Code, field.Message)
 	case errors.Is(err, ErrNotFound):
 		httpapi.WriteError(w, http.StatusNotFound, "employee_not_found", "Colaborador não encontrado.")
+	case errors.Is(err, ErrNoRecord):
+		httpapi.WriteError(w, http.StatusNotFound, "no_employee_record",
+			"Sua conta não tem cadastro de colaborador.")
 	case errors.Is(err, ErrEmailTaken):
 		httpapi.WriteError(w, http.StatusConflict, "email_taken", "Este e-mail já é usado por outra conta.")
 	case errors.Is(err, ErrPositionLocked):

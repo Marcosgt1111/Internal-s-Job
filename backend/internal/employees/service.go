@@ -31,13 +31,15 @@ func NewService(pool *pgxpool.Pool, location *time.Location) *Service {
 
 // list devolve as pessoas que viewer pode ver, com o prazo mais urgente primeiro.
 func (s *Service) list(ctx context.Context, viewer accounts.Viewer) ([]employeeSummary, error) {
+	now := time.Now()
 	rows, err := s.queries.ListEmployees(ctx, store.ListEmployeesParams{
 		IsAdmin: viewer.IsAdmin, ViewerEmployeeID: viewer.EmployeeID,
+		OwnVisibleUntil: pgtype.Timestamptz{Time: reviews.VisibleUntil(now), Valid: true},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("listar colaboradores: %w", err)
 	}
-	today := s.today()
+	today := reviews.DateOf(now.In(s.location))
 	list := make([]employeeSummary, len(rows))
 	for i, row := range rows {
 		subject := reviews.Subject{
@@ -50,7 +52,7 @@ func (s *Service) list(ctx context.Context, viewer accounts.Viewer) ([]employeeS
 			CanReview:    reviews.NewReviewWindow(viewer, subject, today) != nil,
 			NextFeedback: reviews.NextFeedbackFor(subject.HireDate, subject.LastReview, today),
 		}
-		if row.LastReviewDate.Valid {
+		if row.HasAverage {
 			average := math.Round(row.AverageScore*10) / 10
 			list[i].AverageScore = &average
 		}
@@ -83,30 +85,32 @@ func (s *Service) profile(ctx context.Context, viewer accounts.Viewer, id int64)
 		return profile{}, fmt.Errorf("listar promoções: %w", err)
 	}
 
+	now := time.Now().In(s.location)
+	// Quem abre o próprio perfil segue a regra de Meu espaço.
+	visible, pending := reviewRows, []store.ListEmployeeReviewsRow(nil)
+	career := careerOf(row.Title, row.Level, row.HireDate.Time, promotions)
+	if row.ID == viewer.EmployeeID {
+		visible, pending = reviews.SplitVisible(reviewRows, now)
+		career = withoutJustification(career)
+	}
 	result := profile{
 		ID: row.ID, Name: row.FullName, Title: row.Title, Level: row.Level, Team: textOrNil(row.TeamName),
 		Department: textOrNil(row.DepartmentName), HireDate: httpapi.Date(row.HireDate.Time),
 		StudyArea: row.StudyArea, Specialization: row.Specialization, IsActive: row.IsActive,
-		Reviews: make([]review, len(reviewRows)), Career: careerOf(row, promotions),
+		Reviews: reviewsOf(visible), PendingReviews: pendingOf(pending, s.location),
+		Career: career,
 	}
 	if row.LeaderID.Int64 != row.ID {
 		result.Leader = textOrNil(row.LeaderName)
 	}
-	for i, r := range reviewRows {
-		result.Reviews[i] = review{
-			ID: r.ID, Date: httpapi.Date(r.ReviewDate.Time), Score: r.Score, Reviewer: r.ReviewerName,
-			Deliveries: r.Deliveries, Strengths: r.Strengths, Improvements: r.Improvements,
-		}
-	}
-	now := time.Now().In(s.location)
 	subject := reviews.Subject{
 		EmployeeID: row.ID, IsActive: row.IsActive, LeaderID: row.LeaderID.Int64,
 		HireDate: row.HireDate.Time, LastReview: reviews.LastDate(reviewRows),
 	}
 	result.NewReviewWindow = reviews.NewReviewWindow(viewer, subject, reviews.DateOf(now))
 	result.NextFeedback = reviews.NextFeedbackFor(subject.HireDate, subject.LastReview, reviews.DateOf(now))
-	if len(reviewRows) > 0 {
-		// Só o último feedback pode ser corrigido.
+	if len(result.Reviews) > 0 {
+		// Só o último feedback pode ser corrigido, e ninguém corrige o próprio.
 		result.Reviews[0].EditWindow = reviews.EditWindow(viewer, subject, reviewRows, now)
 	}
 
@@ -161,8 +165,31 @@ func (s *Service) options(ctx context.Context) (optionsResponse, error) {
 	return options, nil
 }
 
+func reviewsOf(rows []store.ListEmployeeReviewsRow) []review {
+	list := make([]review, len(rows))
+	for i, r := range rows {
+		list[i] = review{
+			ID: r.ID, Date: httpapi.Date(r.ReviewDate.Time), Score: r.Score, Reviewer: r.ReviewerName,
+			Deliveries: r.Deliveries, Strengths: r.Strengths, Improvements: r.Improvements,
+		}
+	}
+	return list
+}
+
+func pendingOf(rows []store.ListEmployeeReviewsRow, location *time.Location) []pendingReview {
+	list := make([]pendingReview, len(rows))
+	for i, r := range rows {
+		list[i] = pendingReview{
+			Date: httpapi.Date(r.ReviewDate.Time), VisibleFrom: reviews.VisibleFrom(r.CreatedAt.Time).In(location),
+		}
+	}
+	return list
+}
+
 // careerOf monta a trajetória, do cargo atual ao da admissão.
-func careerOf(row store.GetEmployeeRow, promotions []store.ListEmployeePromotionsRow) []careerStep {
+func careerOf(
+	title string, level store.PositionLevel, hireDate time.Time, promotions []store.ListEmployeePromotionsRow,
+) []careerStep {
 	steps := make([]careerStep, 0, len(promotions)+1)
 	var until *httpapi.Date
 	for _, p := range promotions {
@@ -173,7 +200,7 @@ func careerOf(row store.GetEmployeeRow, promotions []store.ListEmployeePromotion
 		dayBefore := httpapi.Date(p.EffectiveDate.Time.AddDate(0, 0, -1))
 		until = &dayBefore
 	}
-	first := careerStep{Title: row.Title, Level: row.Level, Since: httpapi.Date(row.HireDate.Time), Until: until}
+	first := careerStep{Title: title, Level: level, Since: httpapi.Date(hireDate), Until: until}
 	if len(promotions) > 0 {
 		oldest := promotions[len(promotions)-1]
 		first.Title, first.Level = oldest.OldTitle, oldest.OldLevel

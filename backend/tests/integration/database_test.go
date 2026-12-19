@@ -272,7 +272,7 @@ func TestSeedRunsTwiceWithoutDuplicates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if departments != 4 || teams != 10 || employees != 8 || reviewCount != 7 || promotions != 1 {
+	if departments != 4 || teams != 10 || employees != 8 || reviewCount != 11 || promotions != 2 {
 		t.Fatalf("contagens inesperadas: departamentos=%d times=%d pessoas=%d feedbacks=%d promoções=%d",
 			departments, teams, employees, reviewCount, promotions)
 	}
