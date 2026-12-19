@@ -88,15 +88,17 @@ func (s *Service) profile(ctx context.Context, viewer accounts.Viewer, id int64)
 	now := time.Now().In(s.location)
 	// Quem abre o próprio perfil segue a regra de Meu espaço.
 	visible, pending := reviewRows, []store.ListEmployeeReviewsRow(nil)
+	career := careerOf(row.Title, row.Level, row.HireDate.Time, promotions)
 	if row.ID == viewer.EmployeeID {
 		visible, pending = reviews.SplitVisible(reviewRows, now)
+		career = withoutJustification(career)
 	}
 	result := profile{
 		ID: row.ID, Name: row.FullName, Title: row.Title, Level: row.Level, Team: textOrNil(row.TeamName),
 		Department: textOrNil(row.DepartmentName), HireDate: httpapi.Date(row.HireDate.Time),
 		StudyArea: row.StudyArea, Specialization: row.Specialization, IsActive: row.IsActive,
 		Reviews: reviewsOf(visible), PendingReviews: pendingOf(pending, s.location),
-		Career: careerOf(row.Title, row.Level, row.HireDate.Time, promotions),
+		Career: career,
 	}
 	if row.LeaderID.Int64 != row.ID {
 		result.Leader = textOrNil(row.LeaderName)

@@ -145,7 +145,7 @@ func TestReadyCountsOnlyTheCurrentLevel(t *testing.T) {
 
 	person := func(name string, position int64, scores ...int) int64 {
 		id, _ := newEmployee(t, name+"@empresa.example")
-		hiredDaysAgo(t, id, 1500)
+		hiredDaysAgo(t, id, 2500)
 		exec(t, `UPDATE employees SET position_id = $2 WHERE id = $1`, id, position)
 		for i, score := range scores { // do mais recente ao mais antigo, um a cada 180 dias
 			if err := insertReview(id, adminID, dayAgo(10+180*i), score); err != nil {
@@ -157,6 +157,8 @@ func TestReadyCountsOnlyTheCurrentLevel(t *testing.T) {
 	person("pronta", junior, 5, 4)
 	person("media-baixa", junior, 5, 4, 4)
 	person("um-feedback", junior, 5)
+	// 4,46 aparece como 4,5, mas não basta.
+	person("quase", pleno, 5, 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4)
 	person("especialista", specialist, 5, 5)
 	// As notas baixas de antes da promoção não contam.
 	promote(t, person("subiu", junior, 5, 5, 5, 1, 1), junior, pleno, dayAgo(500))

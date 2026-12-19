@@ -130,6 +130,7 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - “Prontos para subir” considera só o nível atual: média de 4,5 ou mais, pelo menos 2 feedbacks e 12 meses no nível. Os números ficam em `backend/internal/dashboard/rules.go`. Especialistas não entram.
 - Meu espaço responde com o cadastro da sessão e nunca recebe um id. É a única resposta fora da administração que traz salário, e só o da própria pessoa.
 - A pessoa avaliada só vê a nota e os textos 24 horas depois do registro, quando a correção já não é possível. Isso vale também para líderes e administradores no próprio perfil e na própria média.
+- A justificativa de uma promoção é da gestão: a própria pessoa não a vê em Meu espaço nem no próprio perfil.
 - Consultas não entram na auditoria, só as mudanças.
 
 ## Estrutura

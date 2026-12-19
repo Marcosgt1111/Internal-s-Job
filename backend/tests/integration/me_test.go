@@ -81,6 +81,28 @@ func TestMeComesFromTheSession(t *testing.T) {
 	}
 }
 
+// A justificativa da promoção é da gestão: some também no próprio perfil, que líderes e
+// administradores conseguem abrir.
+func TestOwnProfileHidesJustification(t *testing.T) {
+	reset(t)
+	_, handler := newAccounts(t)
+	_, admin := loggedInAdmin(t, handler)
+	id, userID, cookie := loggedIn(t, handler, "ana@empresa.example")
+	joinTeam(t, id, newTeam(t, "Plataforma", id))
+	promote(t, id, newPosition(t, "Suporte", "junior"), int64(count(t, `SELECT id FROM positions WHERE title = 'Dev'`)), dayAgo(5))
+
+	if body := readBody(t, getEmployee(handler, cookie, id)); strings.Contains(body, "Justificativa interna") {
+		t.Errorf("o líder vê a própria justificativa: %s", body)
+	}
+	if body := readBody(t, getEmployee(handler, admin, id)); !strings.Contains(body, "Justificativa interna") {
+		t.Error("a administração deixou de ver a justificativa")
+	}
+	exec(t, `UPDATE users SET role = 'admin' WHERE id = $1`, userID)
+	if body := readBody(t, getEmployee(handler, cookie, id)); strings.Contains(body, "Justificativa interna") {
+		t.Errorf("o admin vê a própria justificativa: %s", body)
+	}
+}
+
 func TestOwnReviewAppearsAfterTheEditPeriod(t *testing.T) {
 	reset(t)
 	_, handler := newAccounts(t)

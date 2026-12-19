@@ -61,14 +61,19 @@ func (s *Service) me(ctx context.Context, employeeID int64) (ownSpace, error) {
 		// O prazo conta também a conversa ainda não liberada: a data não revela o conteúdo.
 		NextFeedback: reviews.NextFeedbackFor(row.HireDate.Time, reviews.LastDate(reviewRows), reviews.DateOf(now)),
 		Reviews:      reviewsOf(visible), PendingReviews: pendingOf(pending, s.location),
-		Career: careerOf(row.Title, row.Level, row.HireDate.Time, promotions),
+		Career: withoutJustification(careerOf(row.Title, row.Level, row.HireDate.Time, promotions)),
 	}
 	if row.LeaderID.Int64 != row.ID {
 		result.Leader = textOrNil(row.LeaderName)
 	}
-	for i := range result.Career {
-		// A justificativa foi escrita para a gestão.
-		result.Career[i].Justification = ""
-	}
 	return result, nil
+}
+
+// withoutJustification prepara a trajetória para a própria pessoa: a justificativa foi escrita para
+// a gestão.
+func withoutJustification(career []careerStep) []careerStep {
+	for i := range career {
+		career[i].Justification = ""
+	}
+	return career
 }
