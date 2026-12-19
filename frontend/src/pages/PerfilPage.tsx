@@ -14,13 +14,15 @@ import {
   dueText,
   formatMoney,
   longDate,
+  pendingText,
   positionLabel,
-  shortMonth,
+  shortDate,
   type Profile,
   type ProfileNotice,
   type Review,
 } from '../lib/employees'
 import { levelLabel } from '../lib/level'
+import { periodText } from '../lib/me'
 import { paths } from '../lib/paths'
 import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
@@ -120,8 +122,16 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
             {teamsLed.length > 0 && <Fact label="Lidera" value={teamsLed.join(', ')} />}
           </dl>
         </Card>
-        {person.isActive && <NextFeedbackCard person={person} lastReview={latest} />}
+        {person.isActive && <NextFeedbackCard person={person} />}
       </div>
+
+      {person.pendingReviews.map((pending) => (
+        <div className="mt" key={pending.date}>
+          <Note>
+            Conversa de {shortDate(pending.date)} · {pendingText(pending)}
+          </Note>
+        </div>
+      ))}
 
       {latest ? (
         <div className="split mt">
@@ -131,11 +141,13 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
           <FeedbackCard personId={person.id} latest={latest} older={person.reviews.slice(1)} />
         </div>
       ) : (
-        <Card className="mt" title="Feedbacks">
-          <EmptyState icon="info" title="Nenhum feedback ainda">
-            O primeiro aparece aqui depois de registrado.
-          </EmptyState>
-        </Card>
+        person.pendingReviews.length === 0 && (
+          <Card className="mt" title="Feedbacks">
+            <EmptyState icon="info" title="Nenhum feedback ainda">
+              O primeiro aparece aqui depois de registrado.
+            </EmptyState>
+          </Card>
+        )
       )}
 
       <div className="split mt">
@@ -160,10 +172,12 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-function NextFeedbackCard({ person, lastReview }: { person: Profile; lastReview: Review | undefined }) {
+function NextFeedbackCard({ person }: { person: Profile }) {
   const { status, daysUntilDue, dueDate } = person.nextFeedback
-  const start = lastReview
-    ? `do último feedback, de ${longDate(lastReview.date)}`
+  // O prazo conta também a conversa que a própria pessoa ainda não pode ler.
+  const lastDate = [...person.reviews, ...person.pendingReviews].map((review) => review.date).sort().at(-1)
+  const start = lastDate
+    ? `do último feedback, de ${longDate(lastDate)}`
     : `da admissão, em ${longDate(person.hireDate)}`
   return (
     <Card className="side" title="Próximo feedback" aside={<StatusBadge status={status} />}>
@@ -233,9 +247,7 @@ function CareerCard({ career }: { career: Profile['career'] }) {
               <strong>{positionLabel(step)}</strong>
               {step.justification && <span>Promoção com a justificativa “{step.justification}”</span>}
             </div>
-            <span className="when">
-              {step.until ? `${shortMonth(step.since)} a ${shortMonth(step.until)}` : `Desde ${shortMonth(step.since)}`}
-            </span>
+            <span className="when">{periodText(step)}</span>
           </div>
         ))}
       </div>

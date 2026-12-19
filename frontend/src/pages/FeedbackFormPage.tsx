@@ -316,6 +316,9 @@ function SavedNote({ person, saved, corrected }: { person: Profile; saved: Saved
               Registrar outro
             </Link>
           )}
+          <Link className={buttonClass('ghost', 'sm')} to={paths.painel}>
+            Ir para o painel
+          </Link>
         </div>
       </Note>
     </div>

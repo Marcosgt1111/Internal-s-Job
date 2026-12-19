@@ -40,7 +40,14 @@ export type Review = {
   editWindow: DateWindow | null
 }
 
-type CareerStep = {
+/** Conversa já registrada que a própria pessoa ainda não pode ler. */
+export type PendingReview = {
+  date: string
+  /** Data e hora no fuso do sistema, como "2026-12-19T15:42:10-03:00". */
+  visibleFrom: string
+}
+
+export type CareerStep = {
   title: string
   level: Level
   since: string
@@ -64,6 +71,8 @@ export type Profile = {
   /** Null quando quem está logado não pode avaliar esta pessoa agora. */
   newReviewWindow: DateWindow | null
   reviews: Review[]
+  /** Só vem preenchida no próprio perfil. */
+  pendingReviews: PendingReview[]
   career: CareerStep[]
   /** O backend só envia para administradores. */
   admin?: {
@@ -133,6 +142,13 @@ export function shortDate(date: string): string {
 export function longDate(date: string): string {
   // Em UTC, como foi lida: no fuso local, a data poderia voltar um dia.
   return new Date(`${date}T00:00:00Z`).toLocaleDateString('pt-BR', { dateStyle: 'long', timeZone: 'UTC' })
+}
+
+/** "aparece aqui a partir de 19/12 às 15h42", na hora que o backend informou. */
+export function pendingText({ visibleFrom }: PendingReview): string {
+  const [date = '', time = ''] = visibleFrom.split('T')
+  const [, month, day] = date.split('-')
+  return `aparece aqui a partir de ${day}/${month} às ${time.slice(0, 5).replace(':', 'h')}`
 }
 
 /** Campos do formulário de cadastro. Os selects guardam o id como texto; vazio é "nenhum". */

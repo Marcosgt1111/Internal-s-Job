@@ -5,13 +5,18 @@
 -- A ordem em português põe Íris junto do I, e não depois do Z.
 SELECT e.id, e.full_name, e.hire_date, e.study_area, u.is_active,
     p.title, p.level, t.name AS team_name, t.leader_id,
-    r.last_review_date, COALESCE(r.average_score, 0)::float8 AS average_score
+    r.last_review_date, (r.average_score IS NOT NULL)::boolean AS has_average,
+    COALESCE(r.average_score, 0)::float8 AS average_score
 FROM employees e
 JOIN users u ON u.id = e.user_id
 JOIN positions p ON p.id = e.position_id
 LEFT JOIN teams t ON t.id = e.team_id
 LEFT JOIN (
-    SELECT employee_id, max(review_date)::date AS last_review_date, avg(score)::float8 AS average_score
+    -- A própria nota só entra na média depois do prazo de correção, como em Meu espaço.
+    SELECT employee_id, max(review_date)::date AS last_review_date,
+        avg(score) FILTER (
+            WHERE employee_id <> @viewer_employee_id::bigint OR created_at <= @own_visible_until::timestamptz
+        )::float8 AS average_score
     FROM performance_reviews
     GROUP BY employee_id
 ) r ON r.employee_id = e.id
@@ -32,8 +37,19 @@ LEFT JOIN employees l ON l.id = t.leader_id
 WHERE e.id = @id
     AND (@is_admin::boolean OR (u.is_active AND t.leader_id = @viewer_employee_id::bigint));
 
+-- name: GetOwnEmployee :one
+-- Só para Meu espaço, sempre com o cadastro da sessão: não confere o alcance de quem consulta.
+SELECT e.id, e.full_name, e.hire_date, p.title, p.level, t.name AS team_name,
+    l.id AS leader_id, l.full_name AS leader_name
+FROM employees e
+JOIN positions p ON p.id = e.position_id
+LEFT JOIN teams t ON t.id = e.team_id
+LEFT JOIN employees l ON l.id = t.leader_id
+WHERE e.id = $1;
+
 -- name: GetEmployeeSalary :one
--- Só é chamada para administradores: o salário não passa pelas outras consultas.
+-- Só é chamada para administradores e para a própria pessoa, em Meu espaço: o salário não passa
+-- pelas outras consultas.
 SELECT p.base_salary_cents
 FROM employees e
 JOIN positions p ON p.id = e.position_id

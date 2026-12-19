@@ -40,6 +40,13 @@ UPDATE teams SET leader_id = $2 WHERE id = $1;
 -- name: CountEmployeeReviews :one
 SELECT count(*) FROM performance_reviews WHERE employee_id = $1;
 
+-- name: CreatePastReview :exec
+-- O registro leva a data da conversa: com a de hoje, Meu espaço esconderia o feedback por 24 horas.
+INSERT INTO performance_reviews (
+    employee_id, reviewer_user_id, review_date, score, deliveries, strengths, improvements, created_at
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $3::date);
+
 -- name: CreatePromotionIfMissing :exec
 INSERT INTO promotions (employee_id, old_position_id, new_position_id, effective_date, justification)
 SELECT @employee_id::bigint, @old_position_id::bigint, @new_position_id::bigint,

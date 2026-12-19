@@ -212,3 +212,35 @@
 .app .saved .actions{padding-top:14px}
 .app .correct{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0 16px}
 .app .dialog .field{margin-bottom:14px}
+
+/* Tela Painel */
+.app .cols-260{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.app .row .do{flex:0 0 130px;text-align:right}
+.app .ready .card-h{flex-wrap:wrap;gap:4px 12px;margin:24px 0 12px}
+.app .promo{display:flex;flex-direction:column;gap:12px}
+.app .promo .eyebrow{margin:0}
+.app .promo .nm{font-size:20px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
+.app .promo .meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px;border-top:1px dashed var(--line-2)}
+.app .money.mid{font-size:24px}
+
+/* Tela Meu espaço */
+.app .talk{margin:6px 0 16px}
+.app .agreement{display:block;margin-top:4px;font-weight:500;white-space:pre-line;overflow-wrap:anywhere}
+.app .track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.app .step{padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2)}
+.app .step .n{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.app .step b{display:block;font-size:17px;font-weight:500;margin:4px 0 2px}
+.app .step small{font-size:12.5px;color:var(--muted)}
+.app .step.done{border-color:color-mix(in srgb,var(--ok) 45%,transparent)}
+.app .step.now{border-color:var(--strong);background:color-mix(in srgb,var(--strong) 22%,var(--surface))}
+.app .step.other{border-style:dashed;background:transparent}
+.app .step.other b{color:var(--muted)}
+.app .before{margin:12px 0 0}
+.app .history{padding-top:0;border-top:0}
+.app .history .pending{margin:0;padding:12px 0}
+.app .history .pending+*{border-top:1px solid var(--line)}
+
+@media (max-width:720px){
+  .app .track{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .app .row .do{flex-basis:auto;text-align:left}
+}

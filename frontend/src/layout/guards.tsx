@@ -16,6 +16,12 @@ export function AdminOnly() {
   return session.role === 'admin' ? <Outlet /> : <Navigate to={homePath(session)} replace />
 }
 
+/** Meu espaço: administradores sem cadastro de colaborador não têm o que ver ali. */
+export function EmployeeOnly() {
+  const session = useSession()
+  return session.employeeId === null ? <Navigate to={homePath(session)} replace /> : <Outlet />
+}
+
 /** Primeira abertura da página, enquanto a sessão é consultada. */
 export function Loading() {
   return (

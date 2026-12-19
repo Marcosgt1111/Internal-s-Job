@@ -92,6 +92,32 @@ func EditWindow(
 	return windowFor(subject.HireDate, LastDate(rows[1:]), created)
 }
 
+// VisibleFrom diz quando a pessoa avaliada passa a ver o feedback: só depois do prazo de correção,
+// para nunca ler um texto que ainda pode mudar.
+func VisibleFrom(createdAt time.Time) time.Time {
+	return createdAt.Add(editPeriod)
+}
+
+// VisibleUntil é o registro mais recente que a pessoa avaliada já pode ver agora.
+func VisibleUntil(now time.Time) time.Time {
+	return now.Add(-editPeriod)
+}
+
+// SplitVisible separa os feedbacks que a própria pessoa já pode ver dos que ainda esperam o prazo
+// de correção. A ordem de rows é mantida.
+func SplitVisible(
+	rows []store.ListEmployeeReviewsRow, now time.Time,
+) (visible, pending []store.ListEmployeeReviewsRow) {
+	for _, row := range rows {
+		if now.Before(VisibleFrom(row.CreatedAt.Time)) {
+			pending = append(pending, row)
+		} else {
+			visible = append(visible, row)
+		}
+	}
+	return visible, pending
+}
+
 // LastDate devolve a data do primeiro item de rows, que vem do mais recente para o mais antigo.
 func LastDate(rows []store.ListEmployeeReviewsRow) *time.Time {
 	if len(rows) == 0 {

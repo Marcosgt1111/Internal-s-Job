@@ -124,6 +124,14 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - Se a sessão vencer com o formulário aberto, a tela pede a senha e salva sem perder o texto. Nada fica guardado no navegador.
 - `audit_log` registra `review.created` e `review.updated`, com ids e nomes dos campos corrigidos, nunca a nota nem os textos. A versão anterior de um feedback corrigido não é guardada.
 
+## Painel e Meu espaço
+
+- O Painel conta só pessoas com conta ativa, sem quem está consultando. Administradores veem todas; líderes, as dos próprios times.
+- “Prontos para subir” considera só o nível atual: média de 4,5 ou mais, pelo menos 2 feedbacks e 12 meses no nível. Os números ficam em `backend/internal/dashboard/rules.go`. Especialistas não entram.
+- Meu espaço responde com o cadastro da sessão e nunca recebe um id. É a única resposta fora da administração que traz salário, e só o da própria pessoa.
+- A pessoa avaliada só vê a nota e os textos 24 horas depois do registro, quando a correção já não é possível. Isso vale também para líderes e administradores no próprio perfil e na própria média.
+- Consultas não entram na auditoria, só as mudanças.
+
 ## Estrutura
 
 - `backend/cmd/api`: entrada da API
@@ -133,7 +141,8 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - `backend/db/migrations`: tabelas e restrições em SQL (goose)
 - `backend/db/queries`: consultas usadas pelo sqlc
 - `backend/internal/accounts`: login, sessões, links de senha, ativação de contas e quem está usando o sistema
-- `backend/internal/employees`: cadastro, lista e perfil dos colaboradores
+- `backend/internal/dashboard`: totais, próximos feedbacks e prontos para subir do Painel
+- `backend/internal/employees`: cadastro, lista e perfil dos colaboradores, e Meu espaço
 - `backend/internal/reviews`: registro e correção de feedbacks, quem avalia quem e prazos de 6 meses
 - `backend/internal/store`: código gerado pelo sqlc (não editar)
 - `backend/internal/platform`: configuração, banco e HTTP

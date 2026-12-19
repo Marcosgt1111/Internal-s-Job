@@ -1,6 +1,6 @@
 import { createBrowserRouter } from 'react-router'
 import { AppShell } from './layout/AppShell'
-import { AdminOnly, Loading, ManagerOnly, ShellError } from './layout/guards'
+import { AdminOnly, EmployeeOnly, Loading, ManagerOnly, ShellError } from './layout/guards'
 import { paths } from './lib/paths'
 import { requireSession, sessionRouteId, skipIfLoggedIn } from './lib/session'
 import { AcessosPage } from './pages/AcessosPage'
@@ -10,7 +10,9 @@ import { ComponentsPage } from './pages/ComponentsPage'
 import { EntradaPage } from './pages/EntradaPage'
 import { EscolherPessoaPage } from './pages/EscolherPessoaPage'
 import { FeedbackFormPage } from './pages/FeedbackFormPage'
+import { MeuEspacoPage } from './pages/MeuEspacoPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PainelPage } from './pages/PainelPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { SenhaPage } from './pages/SenhaPage'
@@ -31,7 +33,7 @@ export const router = createBrowserRouter([
       {
         element: <ManagerOnly />,
         children: [
-          { path: paths.painel, element: <PlaceholderPage eyebrow="Visão do RH" title="Painel" /> },
+          { path: paths.painel, element: <PainelPage /> },
           { path: paths.colaboradores, element: <ColaboradoresPage /> },
           { path: paths.perfil(':id'), element: <PerfilPage /> },
           { path: paths.novoFeedback, element: <EscolherPessoaPage /> },
@@ -49,7 +51,7 @@ export const router = createBrowserRouter([
           { path: paths.acessos, element: <AcessosPage /> },
         ],
       },
-      { path: paths.meuEspaco, element: <PlaceholderPage eyebrow="Colaborador" title="Meu espaço" /> },
+      { element: <EmployeeOnly />, children: [{ path: paths.meuEspaco, element: <MeuEspacoPage /> }] },
       { path: paths.componentes, element: <ComponentsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
