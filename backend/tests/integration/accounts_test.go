@@ -18,6 +18,7 @@ import (
 	"internaljobsite/internal/accounts"
 	"internaljobsite/internal/dashboard"
 	"internaljobsite/internal/employees"
+	"internaljobsite/internal/organization"
 	"internaljobsite/internal/platform/httpapi"
 	"internaljobsite/internal/reviews"
 )
@@ -38,7 +39,8 @@ func newAccounts(t *testing.T) (*accounts.Service, http.Handler) {
 	people := employees.NewHandler(employees.NewService(pool, time.UTC), handler, logger)
 	feedback := reviews.NewHandler(reviews.NewService(pool, time.UTC), handler, logger)
 	panel := dashboard.NewHandler(dashboard.NewService(pool, time.UTC), handler, logger)
-	return service, httpapi.NewHandler(pool, logger, handler, people, feedback, panel)
+	structure := organization.NewHandler(organization.NewService(pool), handler, logger)
+	return service, httpapi.NewHandler(pool, logger, handler, people, feedback, panel, structure)
 }
 
 func setPassword(t *testing.T, userID int64) {

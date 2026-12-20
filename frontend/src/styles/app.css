@@ -244,3 +244,48 @@
   .app .track{grid-template-columns:repeat(2,minmax(0,1fr))}
   .app .row .do{flex-basis:auto;text-align:left}
 }
+
+/* Tela Organização: mapa preso ao lado da lista, que acende o círculo do departamento */
+.app .toast{position:fixed;left:50%;bottom:24px;z-index:6;width:max-content;max-width:calc(100vw - 32px);translate:-50%}
+.app .dialog .facts{margin-top:12px}
+.app .zn{display:grid;grid-template-columns:minmax(240px,380px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.app .zn-map{position:sticky;top:100px}
+.app .zn-list{list-style:none;margin:0;padding:0}
+.app .zn-list>li{padding:28px 0;border-top:1px solid var(--line)}
+.app .zn-list>li:first-child{border-top:0;padding-top:0}
+.app .zn-list h2{font-size:clamp(24px,2.6vw,34px);letter-spacing:-.03em;text-transform:uppercase;overflow-wrap:anywhere}
+.app .zn-teams{list-style:none;margin:16px 0 12px;padding:0}
+.app .zn-teams li{display:flex;align-items:center;gap:8px 16px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.app .zn-teams .nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.app .zn-teams .nm small{display:block;font-size:13px;color:var(--muted)}
+.app .zn-teams .lv{margin-left:10px}
+.app .zn-teams .qt{flex:none;color:var(--muted)}
+.app .zn-none{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:20px 0;border-top:1px solid var(--line)}
+.app .zn-none strong{flex:1 1 auto;font-weight:500}
+.app .zn-none span{color:var(--muted)}
+.app .bubbles{position:relative;width:100%;max-width:340px;aspect-ratio:1;border:1px solid var(--line-2);border-radius:50%;margin:0 auto}
+.app .bubbles>p{position:absolute;inset:0;display:flex;align-items:center;margin:0;padding:0 48px;text-align:center;color:var(--muted)}
+.app .bubbles .bb{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:50%;background:var(--strong);text-align:center;font-size:13px;outline:2px solid transparent;outline-offset:2px}
+.app .bubbles .bb.alt{background:var(--ground)}
+.app .bubbles .bb span{max-width:88%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .bubbles .bb b{font-size:20px;font-weight:500;line-height:1.2}
+.app .career{margin-top:40px}
+.app .career .field{max-width:360px;margin-bottom:16px}
+.app .career .money{margin-top:10px;font-size:20px}
+.app .step .btn{margin-top:12px}
+.app .card-h .btn{flex:none}
+.app .link{padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
+.app .dialog .link.start{margin-right:auto;color:var(--overdue);font-size:14px}
+.app .dialog form{margin-top:16px}
+@media (min-width:721px){
+  .app .bubbles.has-active .bb:not(.is-active){background:color-mix(in srgb,var(--strong) 60%,var(--night))}
+  .app .bubbles.has-active .bb.alt:not(.is-active){background:color-mix(in srgb,var(--ground) 60%,var(--night))}
+  .app .bubbles.has-active .bb.is-active{outline-color:var(--text)}
+}
+@media (min-width:721px) and (prefers-reduced-motion:no-preference){
+  .app .bubbles .bb{transition:background-color .45s var(--e-out),outline-color .45s}
+}
+@media (max-width:720px){
+  .app .zn{grid-template-columns:minmax(0,1fr)}
+  .app .zn-map{position:static}
+}

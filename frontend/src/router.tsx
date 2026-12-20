@@ -12,6 +12,7 @@ import { EscolherPessoaPage } from './pages/EscolherPessoaPage'
 import { FeedbackFormPage } from './pages/FeedbackFormPage'
 import { MeuEspacoPage } from './pages/MeuEspacoPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OrganizacaoPage } from './pages/OrganizacaoPage'
 import { PainelPage } from './pages/PainelPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
@@ -40,7 +41,7 @@ export const router = createBrowserRouter([
           { path: paths.feedback(':id'), element: <FeedbackFormPage /> },
           { path: paths.corrigirFeedback(':id', ':reviewId'), element: <FeedbackFormPage /> },
           { path: paths.novaPromocao, element: <PlaceholderPage eyebrow="Carreira" title="Promoção" /> },
-          { path: paths.organizacao, element: <PlaceholderPage eyebrow="Estrutura" title="Organização" /> },
+          { path: paths.organizacao, element: <OrganizacaoPage /> },
         ],
       },
       {
