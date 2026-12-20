@@ -3,6 +3,7 @@ package dashboard
 
 import (
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/promotions"
 	"internaljobsite/internal/reviews"
 	"internaljobsite/internal/store"
 )
@@ -15,7 +16,7 @@ type response struct {
 	Levels      map[store.PositionLevel]int `json:"levels"`      // só os níveis com alguém
 	Upcoming    []upcoming                  `json:"upcoming"`
 	Ready       []ready                     `json:"ready"`
-	ReadyRule   readyRule                   `json:"readyRule"`
+	ReadyRule   promotions.ReadyRule        `json:"readyRule"`
 }
 
 type totals struct {
@@ -43,11 +44,5 @@ type ready struct {
 	Level        store.PositionLevel `json:"level"`
 	NextLevel    store.PositionLevel `json:"nextLevel"`
 	AverageScore float64             `json:"averageScore"` // só dos feedbacks no nível atual
-}
-
-// readyRule vai na resposta para a tela explicar o critério sem repetir os números.
-type readyRule struct {
-	MinAverage float64 `json:"minAverage"`
-	MinReviews int     `json:"minReviews"`
-	MinMonths  int     `json:"minMonths"`
+	CanPromote   bool                `json:"canPromote"`   // quem consulta pode registrar a promoção
 }

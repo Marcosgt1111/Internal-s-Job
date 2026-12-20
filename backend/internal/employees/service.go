@@ -15,6 +15,7 @@ import (
 
 	"internaljobsite/internal/accounts"
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/promotions"
 	"internaljobsite/internal/reviews"
 	"internaljobsite/internal/store"
 )
@@ -80,7 +81,7 @@ func (s *Service) profile(ctx context.Context, viewer accounts.Viewer, id int64)
 	if err != nil {
 		return profile{}, fmt.Errorf("listar feedbacks: %w", err)
 	}
-	promotions, err := s.queries.ListEmployeePromotions(ctx, id)
+	history, err := s.queries.ListEmployeePromotions(ctx, id)
 	if err != nil {
 		return profile{}, fmt.Errorf("listar promoções: %w", err)
 	}
@@ -88,7 +89,7 @@ func (s *Service) profile(ctx context.Context, viewer accounts.Viewer, id int64)
 	now := time.Now().In(s.location)
 	// Quem abre o próprio perfil segue a regra de Meu espaço.
 	visible, pending := reviewRows, []store.ListEmployeeReviewsRow(nil)
-	career := careerOf(row.Title, row.Level, row.HireDate.Time, promotions)
+	career := careerOf(row.Title, row.Level, row.HireDate.Time, history)
 	if row.ID == viewer.EmployeeID {
 		visible, pending = reviews.SplitVisible(reviewRows, now)
 		career = withoutJustification(career)
@@ -115,9 +116,22 @@ func (s *Service) profile(ctx context.Context, viewer accounts.Viewer, id int64)
 	}
 
 	if viewer.IsAdmin {
-		hasHistory := len(reviewRows) > 0 || len(promotions) > 0
+		hasHistory := len(reviewRows) > 0 || len(history) > 0
 		if result.Admin, err = s.adminProfile(ctx, row, hasHistory); err != nil {
 			return profile{}, err
+		}
+		isSelf := row.ID == viewer.EmployeeID
+		result.Admin.CanPromote = row.IsActive && !isSelf
+		if len(history) > 0 {
+			records, err := promotions.Records(ctx, s.queries, row.ID, history[0].ID, isSelf, now)
+			if err != nil {
+				return profile{}, err
+			}
+			for i := range result.Career {
+				if record, ok := records[result.Career[i].promotionID]; ok {
+					result.Career[i].Promotion = &record
+				}
+			}
 		}
 	}
 	return result, nil
@@ -195,7 +209,7 @@ func careerOf(
 	for _, p := range promotions {
 		steps = append(steps, careerStep{
 			Title: p.NewTitle, Level: p.NewLevel, Since: httpapi.Date(p.EffectiveDate.Time), Until: until,
-			Justification: p.Justification,
+			Justification: p.Justification, promotionID: p.ID,
 		})
 		dayBefore := httpapi.Date(p.EffectiveDate.Time.AddDate(0, 0, -1))
 		until = &dayBefore

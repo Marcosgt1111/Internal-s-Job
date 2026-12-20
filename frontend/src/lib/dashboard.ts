@@ -23,6 +23,8 @@ export type ReadyPerson = {
   nextLevel: Level
   /** Só dos feedbacks no nível atual. */
   averageScore: number
+  /** Se quem está logado pode registrar a promoção: só administradores. */
+  canPromote: boolean
 }
 
 export type ReadyRule = { minAverage: number; minReviews: number; minMonths: number }

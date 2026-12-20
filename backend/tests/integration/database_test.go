@@ -206,6 +206,7 @@ func TestAppRoleHasOnlyDataAccess(t *testing.T) {
 		`INSERT INTO departments (name) VALUES ('Nova área')`,
 		`LOCK TABLE positions IN SHARE ROW EXCLUSIVE MODE`,
 		`UPDATE performance_reviews SET review_date = review_date, score = 5, deliveries = '', strengths = '', improvements = ''`,
+		`SELECT count(*) FROM active_promotions`,
 	}
 	for _, sql := range allowed {
 		if err := asApp(t, sql); err != nil {
@@ -222,6 +223,13 @@ func TestAppRoleHasOnlyDataAccess(t *testing.T) {
 		`TRUNCATE users CASCADE`,
 		`CREATE TABLE invasora (id int)`,
 		`DROP TABLE promotions`,
+		`UPDATE promotions SET justification = 'alterada'`,
+		`DELETE FROM promotions`,
+		`TRUNCATE promotions CASCADE`,
+		`UPDATE promotion_cancellations SET reason = 'alterado'`,
+		`DELETE FROM promotion_cancellations`,
+		`UPDATE active_promotions SET justification = 'alterada'`,
+		`DELETE FROM active_promotions`,
 		`SELECT * FROM goose_db_version`,
 	}
 	for _, sql := range denied {
@@ -236,10 +244,9 @@ func TestPromotionMustChangePosition(t *testing.T) {
 	reset(t)
 	employee, _ := newEmployee(t, "pessoa@empresa.example")
 
-	_, err := pool.Exec(context.Background(), `INSERT INTO promotions
-		(employee_id, old_position_id, new_position_id, effective_date)
-		SELECT id, position_id, position_id, '2026-06-01' FROM employees WHERE id = $1`, employee)
-	requireCode(t, err, "23514")
+	position := currentPosition(t, employee)
+	_, err := pool.Exec(context.Background(), insertPromotion, employee, position, position, "2026-06-01", "x")
+	requireConstraint(t, err, "promotion_changes_position")
 }
 
 func TestEmailIsLowercaseAndUnique(t *testing.T) {

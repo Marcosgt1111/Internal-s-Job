@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -79,6 +80,16 @@ func (s *Service) update(
 		details := changesOf(current, data)
 		if len(details.Fields) == 0 {
 			return nil
+		}
+		if slices.Contains(details.Fields, "hireDate") {
+			first, err := q.FirstPromotionDate(ctx, id)
+			if err != nil {
+				return err
+			}
+			if first.Valid && !data.hireDate.Time.Before(first.Time) {
+				return httpapi.InvalidField("invalid_hire_date", fmt.Sprintf(
+					"A admissão precisa ser anterior à primeira promoção, de %s.", first.Time.Format("02/01/2006")))
+			}
 		}
 		if details.Position != nil {
 			locked, err := q.HasCareerHistory(ctx, id)

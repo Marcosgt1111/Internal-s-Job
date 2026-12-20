@@ -131,8 +131,7 @@ func newPosition(t *testing.T, title, level string) (id int64) {
 
 func promote(t *testing.T, employeeID, from, to int64, date string) {
 	t.Helper()
-	exec(t, `INSERT INTO promotions (employee_id, old_position_id, new_position_id, effective_date, justification)
-		VALUES ($1, $2, $3, $4::text::date, 'Justificativa interna')`, employeeID, from, to, date)
+	exec(t, insertPromotion, employeeID, from, to, date, "Justificativa interna")
 	exec(t, `UPDATE employees SET position_id = $2 WHERE id = $1`, employeeID, to)
 }
 

@@ -173,8 +173,8 @@ func parse(body reviewRequest) (content, error) {
 	}
 	data := content{
 		date: date, score: body.Score,
-		deliveries: cleanText(body.Deliveries), strengths: cleanText(body.Strengths),
-		improvements: cleanText(body.Improvements),
+		deliveries: CleanText(body.Deliveries), strengths: CleanText(body.Strengths),
+		improvements: CleanText(body.Improvements),
 	}
 	if data.deliveries == "" {
 		return content{}, httpapi.InvalidField("invalid_deliveries", "Descreva ao menos uma entrega.")
@@ -191,9 +191,9 @@ func parse(body reviewRequest) (content, error) {
 	return data, nil
 }
 
-// cleanText mantém as quebras de linha e tira os caracteres invisíveis que vêm junto ao colar
+// CleanText mantém as quebras de linha e tira os caracteres invisíveis que vêm junto ao colar
 // de outro programa.
-func cleanText(text string) string {
+func CleanText(text string) string {
 	text = strings.NewReplacer("\r\n", "\n", "\r", "\n", "\v", "\n").Replace(text)
 	return strings.TrimSpace(strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) && r != '\n' && r != '\t' {

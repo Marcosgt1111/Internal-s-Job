@@ -54,30 +54,37 @@ func (q *Queries) CreatePastReview(ctx context.Context, arg CreatePastReviewPara
 }
 
 const createPromotionIfMissing = `-- name: CreatePromotionIfMissing :exec
-INSERT INTO promotions (employee_id, old_position_id, new_position_id, effective_date, justification)
-SELECT $1::bigint, $2::bigint, $3::bigint,
-    $4::date, $5::text
-WHERE NOT EXISTS (
-    SELECT 1 FROM promotions p
-    WHERE p.employee_id = $1::bigint AND p.new_position_id = $3::bigint
+INSERT INTO promotions (
+    employee_id, old_position_id, new_position_id, effective_date, justification,
+    promoted_by_user_id, old_salary_cents, new_salary_cents
 )
+SELECT $1::bigint, o.id, n.id, $2::date, $3::text,
+    $4::bigint, o.base_salary_cents, n.base_salary_cents
+FROM positions o, positions n
+WHERE o.id = $5::bigint AND n.id = $6::bigint
+    AND NOT EXISTS (
+        SELECT 1 FROM promotions p
+        WHERE p.employee_id = $1::bigint AND p.new_position_id = $6::bigint
+    )
 `
 
 type CreatePromotionIfMissingParams struct {
-	EmployeeID    int64
-	OldPositionID int64
-	NewPositionID int64
-	EffectiveDate pgtype.Date
-	Justification string
+	EmployeeID       int64
+	EffectiveDate    pgtype.Date
+	Justification    string
+	PromotedByUserID int64
+	OldPositionID    int64
+	NewPositionID    int64
 }
 
 func (q *Queries) CreatePromotionIfMissing(ctx context.Context, arg CreatePromotionIfMissingParams) error {
 	_, err := q.db.Exec(ctx, createPromotionIfMissing,
 		arg.EmployeeID,
-		arg.OldPositionID,
-		arg.NewPositionID,
 		arg.EffectiveDate,
 		arg.Justification,
+		arg.PromotedByUserID,
+		arg.OldPositionID,
+		arg.NewPositionID,
 	)
 	return err
 }
@@ -115,7 +122,6 @@ INSERT INTO employees (user_id, team_id, position_id, full_name, hire_date, stud
 VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (user_id) DO UPDATE SET
     team_id = EXCLUDED.team_id,
-    position_id = EXCLUDED.position_id,
     full_name = EXCLUDED.full_name,
     hire_date = EXCLUDED.hire_date,
     study_area = EXCLUDED.study_area,
@@ -133,6 +139,7 @@ type UpsertEmployeeParams struct {
 	Specialization string
 }
 
+// O cargo não é regravado: depois de uma promoção, ele só muda por outra.
 func (q *Queries) UpsertEmployee(ctx context.Context, arg UpsertEmployeeParams) (int64, error) {
 	row := q.db.QueryRow(ctx, upsertEmployee,
 		arg.UserID,

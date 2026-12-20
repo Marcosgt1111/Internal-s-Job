@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/promotions"
 	"internaljobsite/internal/reviews"
 	"internaljobsite/internal/store"
 )
@@ -80,6 +81,9 @@ type careerStep struct {
 	Since         httpapi.Date        `json:"since"`
 	Until         *httpapi.Date       `json:"until"` // nil: cargo atual
 	Justification string              `json:"justification"`
+	// Promotion só vai para administradores: quem registrou, as remunerações e o prazo para anular.
+	Promotion   *promotions.Record `json:"promotion,omitempty"`
+	promotionID int64
 }
 
 type profile struct {
@@ -111,6 +115,7 @@ type adminProfile struct {
 	TeamID            *int64   `json:"teamId"`
 	PositionID        int64    `json:"positionId"`
 	CanChangePosition bool     `json:"canChangePosition"`
+	CanPromote        bool     `json:"canPromote"` // conta ativa e não é quem consulta
 	LeadsTeams        []idName `json:"leadsTeams"`
 }
 

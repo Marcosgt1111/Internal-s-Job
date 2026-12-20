@@ -176,6 +176,15 @@ function ReadyCard({ person }: { person: ReadyPerson }) {
         </span>
       </div>
       <div className="actions">
+        {person.canPromote && (
+          <Link
+            className={buttonClass('solid', 'sm')}
+            to={paths.promocao(person.id)}
+            aria-label={`Avaliar promoção de ${person.name}`}
+          >
+            Avaliar promoção
+          </Link>
+        )}
         <Link
           className={buttonClass('ghost', 'sm')}
           to={paths.perfil(person.id)}

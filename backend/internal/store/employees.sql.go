@@ -54,6 +54,18 @@ func (q *Queries) CreateUser(ctx context.Context, email string) (int64, error) {
 	return id, err
 }
 
+const firstPromotionDate = `-- name: FirstPromotionDate :one
+SELECT min(effective_date)::date FROM active_promotions WHERE employee_id = $1
+`
+
+// A admissão não pode passar da primeira promoção: a trajetória ficaria fora de ordem.
+func (q *Queries) FirstPromotionDate(ctx context.Context, employeeID int64) (pgtype.Date, error) {
+	row := q.db.QueryRow(ctx, firstPromotionDate, employeeID)
+	var column_1 pgtype.Date
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const getEmployee = `-- name: GetEmployee :one
 SELECT e.id, e.user_id, e.full_name, e.hire_date, e.study_area, e.specialization,
     e.team_id, e.position_id, u.email, u.is_active, (u.password_hash IS NOT NULL)::boolean AS has_password,
@@ -177,7 +189,7 @@ func (q *Queries) GetOwnEmployee(ctx context.Context, id int64) (GetOwnEmployeeR
 const hasCareerHistory = `-- name: HasCareerHistory :one
 SELECT (
     EXISTS (SELECT 1 FROM performance_reviews r WHERE r.employee_id = $1::bigint)
-    OR EXISTS (SELECT 1 FROM promotions p WHERE p.employee_id = $1::bigint)
+    OR EXISTS (SELECT 1 FROM active_promotions p WHERE p.employee_id = $1::bigint)
 )::boolean
 `
 
@@ -189,9 +201,9 @@ func (q *Queries) HasCareerHistory(ctx context.Context, employeeID int64) (bool,
 }
 
 const listEmployeePromotions = `-- name: ListEmployeePromotions :many
-SELECT pr.effective_date, pr.justification,
+SELECT pr.id, pr.effective_date, pr.justification,
     o.title AS old_title, o.level AS old_level, n.title AS new_title, n.level AS new_level
-FROM promotions pr
+FROM active_promotions pr
 JOIN positions o ON o.id = pr.old_position_id
 JOIN positions n ON n.id = pr.new_position_id
 WHERE pr.employee_id = $1
@@ -199,6 +211,7 @@ ORDER BY pr.effective_date DESC, pr.id DESC
 `
 
 type ListEmployeePromotionsRow struct {
+	ID            int64
 	EffectiveDate pgtype.Date
 	Justification string
 	OldTitle      string
@@ -207,6 +220,7 @@ type ListEmployeePromotionsRow struct {
 	NewLevel      PositionLevel
 }
 
+// Só as promoções que valem, sem as anuladas.
 func (q *Queries) ListEmployeePromotions(ctx context.Context, employeeID int64) ([]ListEmployeePromotionsRow, error) {
 	rows, err := q.db.Query(ctx, listEmployeePromotions, employeeID)
 	if err != nil {
@@ -217,6 +231,7 @@ func (q *Queries) ListEmployeePromotions(ctx context.Context, employeeID int64) 
 	for rows.Next() {
 		var i ListEmployeePromotionsRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.EffectiveDate,
 			&i.Justification,
 			&i.OldTitle,

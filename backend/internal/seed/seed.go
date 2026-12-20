@@ -223,11 +223,12 @@ func Run(ctx context.Context, pool *pgxpool.Pool, today time.Time) (int, error) 
 
 	for _, p := range promotions {
 		err := q.CreatePromotionIfMissing(ctx, store.CreatePromotionIfMissingParams{
-			EmployeeID:    employees[p.slug],
-			OldPositionID: positionIDs[p.from],
-			NewPositionID: positionIDs[p.to],
-			EffectiveDate: pgDate(p.date),
-			Justification: p.reason,
+			EmployeeID:       employees[p.slug],
+			OldPositionID:    positionIDs[p.from],
+			NewPositionID:    positionIDs[p.to],
+			EffectiveDate:    pgDate(p.date),
+			Justification:    p.reason,
+			PromotedByUserID: adminID,
 		})
 		if err != nil {
 			return 0, fmt.Errorf("promoção de %s: %w", p.slug, err)
