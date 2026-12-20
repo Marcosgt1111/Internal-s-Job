@@ -148,8 +148,7 @@ func TestProfileShowsFeedbackAndCareer(t *testing.T) {
 		VALUES ('Dev', 'junior', 1) RETURNING id`).Scan(&position); err != nil {
 		t.Fatal(err)
 	}
-	exec(t, `INSERT INTO promotions (employee_id, old_position_id, new_position_id, effective_date, justification)
-		SELECT id, $2, position_id, '2026-03-01', 'Autonomia' FROM employees WHERE id = $1`, id, position)
+	exec(t, insertPromotion, id, position, currentPosition(t, id), "2026-03-01", "Autonomia")
 	for date, score := range map[string]int{"2026-02-10": 4, "2026-08-10": 5, "2026-05-10": 4} {
 		if err := insertReview(id, adminID, date, score); err != nil {
 			t.Fatal(err)

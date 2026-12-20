@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useBlocker, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Avatar } from '../components/Avatar'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -30,6 +30,7 @@ import {
 } from '../lib/feedback'
 import { paths } from '../lib/paths'
 import { useApi } from '../lib/useApi'
+import { useUnsavedWarning } from '../lib/useUnsavedWarning'
 
 /** Registro de um feedback ou, com reviewId no endereço, correção do último. */
 export function FeedbackFormPage() {
@@ -269,19 +270,6 @@ function FeedbackEditor({ title, person, dates, review, previous }: FeedbackEdit
         </ConfirmDialog>
       )}
     </>
-  )
-}
-
-/** Avisa antes de trocar de tela, recarregar ou fechar a aba com texto não salvo. */
-function useUnsavedWarning(unsaved: boolean) {
-  useEffect(() => {
-    if (!unsaved) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    addEventListener('beforeunload', warn)
-    return () => removeEventListener('beforeunload', warn)
-  }, [unsaved])
-  return useBlocker(
-    ({ currentLocation, nextLocation }) => unsaved && currentLocation.pathname !== nextLocation.pathname,
   )
 }
 

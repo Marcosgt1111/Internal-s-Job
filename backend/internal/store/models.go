@@ -98,6 +98,19 @@ func (ns NullUserRole) Value() (driver.Value, error) {
 	return string(ns.UserRole), nil
 }
 
+type ActivePromotion struct {
+	ID               int64
+	EmployeeID       int64
+	OldPositionID    int64
+	NewPositionID    int64
+	EffectiveDate    pgtype.Date
+	Justification    string
+	CreatedAt        pgtype.Timestamptz
+	PromotedByUserID pgtype.Int8
+	OldSalaryCents   pgtype.Int8
+	NewSalaryCents   pgtype.Int8
+}
+
 type AuditLog struct {
 	ID          int64
 	OccurredAt  pgtype.Timestamptz
@@ -165,13 +178,23 @@ type Position struct {
 }
 
 type Promotion struct {
-	ID            int64
-	EmployeeID    int64
-	OldPositionID int64
-	NewPositionID int64
-	EffectiveDate pgtype.Date
-	Justification string
-	CreatedAt     pgtype.Timestamptz
+	ID               int64
+	EmployeeID       int64
+	OldPositionID    int64
+	NewPositionID    int64
+	EffectiveDate    pgtype.Date
+	Justification    string
+	CreatedAt        pgtype.Timestamptz
+	PromotedByUserID pgtype.Int8
+	OldSalaryCents   pgtype.Int8
+	NewSalaryCents   pgtype.Int8
+}
+
+type PromotionCancellation struct {
+	PromotionID       int64
+	CancelledByUserID int64
+	Reason            string
+	CreatedAt         pgtype.Timestamptz
 }
 
 type Session struct {

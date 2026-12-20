@@ -1,5 +1,6 @@
 import type { FeedbackStatus } from './feedbackStatus'
 import { levelLabel, type Level } from './level'
+import type { PromotionRecord } from './promotion'
 import { matchesText } from './text'
 
 /** Datas chegam como "2026-12-24", sem horário. */
@@ -53,6 +54,8 @@ export type CareerStep = {
   since: string
   until: string | null
   justification: string
+  /** Só para administradores, nos cargos que vieram de uma promoção. */
+  promotion?: PromotionRecord
 }
 
 export type Profile = {
@@ -83,6 +86,8 @@ export type Profile = {
     teamId: number | null
     positionId: number
     canChangePosition: boolean
+    /** Conta ativa e não é quem está logado. */
+    canPromote: boolean
     leadsTeams: { id: number; name: string }[]
   }
 }

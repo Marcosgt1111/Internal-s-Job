@@ -56,9 +56,10 @@ JOIN positions p ON p.id = e.position_id
 WHERE e.id = $1;
 
 -- name: ListEmployeePromotions :many
-SELECT pr.effective_date, pr.justification,
+-- Só as promoções que valem, sem as anuladas.
+SELECT pr.id, pr.effective_date, pr.justification,
     o.title AS old_title, o.level AS old_level, n.title AS new_title, n.level AS new_level
-FROM promotions pr
+FROM active_promotions pr
 JOIN positions o ON o.id = pr.old_position_id
 JOIN positions n ON n.id = pr.new_position_id
 WHERE pr.employee_id = $1
@@ -95,8 +96,12 @@ FOR UPDATE OF e;
 -- name: HasCareerHistory :one
 SELECT (
     EXISTS (SELECT 1 FROM performance_reviews r WHERE r.employee_id = @employee_id::bigint)
-    OR EXISTS (SELECT 1 FROM promotions p WHERE p.employee_id = @employee_id::bigint)
+    OR EXISTS (SELECT 1 FROM active_promotions p WHERE p.employee_id = @employee_id::bigint)
 )::boolean;
+
+-- name: FirstPromotionDate :one
+-- A admissão não pode passar da primeira promoção: a trajetória ficaria fora de ordem.
+SELECT min(effective_date)::date FROM active_promotions WHERE employee_id = $1;
 
 -- name: UpdateEmployee :exec
 UPDATE employees SET

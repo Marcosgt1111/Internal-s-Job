@@ -289,3 +289,24 @@
   .app .zn{grid-template-columns:minmax(0,1fr)}
   .app .zn-map{position:static}
 }
+
+/* Tela Avaliar promoção: cargo atual e proposto lado a lado, um embaixo do outro no celular */
+.app .compare{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.app .compare-side{padding:clamp(20px,3vw,36px);min-width:0;background:var(--surface)}
+.app .compare-side.proposed{background:var(--strong)}
+.app .compare-side.proposed .eyebrow,.app .compare-side.proposed .muted{color:rgb(243 248 255 / .82)}
+.app .compare-side p{margin:0}
+.app .compare-role{font-size:clamp(20px,2.2vw,28px);font-weight:600;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+.app .compare-side .small{margin-top:6px}
+.app .compare-money{font-size:clamp(26px,3.2vw,40px);font-weight:500;letter-spacing:-.03em;line-height:1.1;margin-top:14px !important}
+.app .compare-delta{display:inline-flex;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--night);color:var(--ok);font-weight:500;font-size:14px}
+.app .compare-arrow{position:absolute;left:50%;top:50%;translate:-50% -50%;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:var(--night);border:1px solid var(--line-2)}
+.app .trend{font-size:15px;font-weight:500}
+.app .row .who>span+span{display:block;margin-top:2px}
+.app .criteria{padding-top:14px;border-top:1px solid var(--line)}
+.app .criteria h3{margin:0 0 6px;font-size:15px;font-weight:500}
+.app .criteria ul{margin:8px 0 0;padding-left:18px}
+@media (max-width:720px){
+  .app .compare{grid-template-columns:1fr}
+  .app .compare-arrow{position:static;translate:none;margin:-24px auto;z-index:1;rotate:90deg}
+}

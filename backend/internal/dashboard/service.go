@@ -13,6 +13,7 @@ import (
 
 	"internaljobsite/internal/accounts"
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/promotions"
 	"internaljobsite/internal/reviews"
 	"internaljobsite/internal/store"
 )
@@ -43,7 +44,7 @@ func (s *Service) dashboard(ctx context.Context, viewer accounts.Viewer) (respon
 	result := response{
 		Today: httpapi.Date(today), TeamsLed: len(teams), Levels: map[store.PositionLevel]int{},
 		Upcoming: []upcoming{}, Ready: []ready{},
-		ReadyRule: readyRule{MinAverage: readyMinAverage, MinReviews: readyMinReviews, MinMonths: readyMinMonths},
+		ReadyRule: promotions.Rule,
 	}
 	departments := map[int64]bool{}
 	for _, row := range rows {
@@ -77,11 +78,12 @@ func (s *Service) dashboard(ctx context.Context, viewer accounts.Viewer) (respon
 			result.Upcoming = append(result.Upcoming, person)
 		}
 
-		level, hasNext := nextLevel(row.Level)
-		if hasNext && isReady(row.LevelSince.Time, row.LevelReviewCount, row.LevelAverageScore, today) {
+		level, hasNext := promotions.NextLevel(row.Level)
+		missing := promotions.Missing(row.Level, row.LevelSince.Time, row.LevelReviewCount, row.LevelAverageScore, today)
+		if hasNext && len(missing) == 0 {
 			result.Ready = append(result.Ready, ready{
 				ID: row.ID, Name: row.FullName, Team: textOrNil(row.TeamName), Level: row.Level, NextLevel: level,
-				AverageScore: math.Round(row.LevelAverageScore*10) / 10,
+				AverageScore: math.Round(row.LevelAverageScore*10) / 10, CanPromote: viewer.IsAdmin,
 			})
 		}
 	}

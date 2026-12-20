@@ -15,7 +15,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { OrganizacaoPage } from './pages/OrganizacaoPage'
 import { PainelPage } from './pages/PainelPage'
 import { PerfilPage } from './pages/PerfilPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { PromocaoPage } from './pages/PromocaoPage'
 import { SenhaPage } from './pages/SenhaPage'
 
 // As rotas só organizam as telas. Quem pode ver o quê é decidido pelo backend
@@ -40,7 +40,6 @@ export const router = createBrowserRouter([
           { path: paths.novoFeedback, element: <EscolherPessoaPage /> },
           { path: paths.feedback(':id'), element: <FeedbackFormPage /> },
           { path: paths.corrigirFeedback(':id', ':reviewId'), element: <FeedbackFormPage /> },
-          { path: paths.novaPromocao, element: <PlaceholderPage eyebrow="Carreira" title="Promoção" /> },
           { path: paths.organizacao, element: <OrganizacaoPage /> },
         ],
       },
@@ -50,6 +49,7 @@ export const router = createBrowserRouter([
           { path: paths.novoColaborador, element: <ColaboradorFormPage /> },
           { path: paths.editarColaborador(':id'), element: <ColaboradorFormPage /> },
           { path: paths.acessos, element: <AcessosPage /> },
+          { path: paths.promocao(':id'), element: <PromocaoPage /> },
         ],
       },
       { element: <EmployeeOnly />, children: [{ path: paths.meuEspaco, element: <MeuEspacoPage /> }] },

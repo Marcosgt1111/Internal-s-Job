@@ -17,6 +17,7 @@ import (
 	"internaljobsite/internal/platform/config"
 	"internaljobsite/internal/platform/database"
 	"internaljobsite/internal/platform/httpapi"
+	"internaljobsite/internal/promotions"
 	"internaljobsite/internal/reviews"
 )
 
@@ -52,12 +53,14 @@ func run(logger *slog.Logger) error {
 	reviewsHandler := reviews.NewHandler(reviews.NewService(pool, cfg.Location), accountsHandler, logger)
 	dashboardHandler := dashboard.NewHandler(dashboard.NewService(pool, cfg.Location), accountsHandler, logger)
 	organizationHandler := organization.NewHandler(organization.NewService(pool), accountsHandler, logger)
+	promotionsHandler := promotions.NewHandler(promotions.NewService(pool, cfg.Location), accountsHandler, logger)
 
 	// As migrações rodam antes, no comando cmd/migrate, com o usuário dono do banco.
 	server := &http.Server{
 		Addr: cfg.HTTPAddr,
 		Handler: httpapi.NewHandler(pool, logger,
-			accountsHandler, employeesHandler, reviewsHandler, dashboardHandler, organizationHandler),
+			accountsHandler, employeesHandler, reviewsHandler, dashboardHandler, organizationHandler,
+			promotionsHandler),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      15 * time.Second,

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ActivationButton } from '../components/ActivationButton'
 import { Avatar } from '../components/Avatar'
@@ -14,6 +15,7 @@ import {
   dueText,
   formatMoney,
   longDate,
+  type CareerStep,
   pendingText,
   positionLabel,
   shortDate,
@@ -24,8 +26,10 @@ import {
 import { levelLabel } from '../lib/level'
 import { periodText } from '../lib/me'
 import { paths } from '../lib/paths'
+import { localDate } from '../lib/promotion'
 import { useSession } from '../lib/session'
 import { useApi } from '../lib/useApi'
+import { CancelPromotionDialog } from './promocao/CancelPromotionDialog'
 
 /** Perfil: dados e histórico. O backend decide quem pode abrir e o que vem. */
 export function PerfilPage() {
@@ -74,6 +78,11 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
         actions={
           (admin || canReview) && (
             <div className="actions">
+              {admin?.canPromote && (
+                <Link className={buttonClass('ghost')} to={paths.promocao(person.id)}>
+                  Avaliar promoção
+                </Link>
+              )}
               {admin && session.employeeId !== person.id && (
                 <ActivationButton
                   userId={admin.userId}
@@ -151,7 +160,7 @@ function ProfileView({ person, onChanged }: { person: Profile; onChanged: () => 
       )}
 
       <div className="split mt">
-        <CareerCard career={person.career} />
+        <CareerCard name={person.name} career={person.career} onChanged={onChanged} />
         {admin && (
           <Card className="side" title="Remuneração base">
             <div className="money">{formatMoney(admin.baseSalaryCents)}</div>
@@ -237,20 +246,61 @@ function FeedbackCard({ personId, latest, older }: FeedbackCardProps) {
   )
 }
 
-function CareerCard({ career }: { career: Profile['career'] }) {
+function CareerCard({ name, career, onChanged }: { name: string; career: CareerStep[]; onChanged: () => void }) {
+  const [cancelling, setCancelling] = useState<number>()
+  const [cancelled, setCancelled] = useState(false)
+  const index = career.findIndex((step) => step.promotion?.promotionId === cancelling)
+  const step = career[index]
   return (
     <Card className="main" title="Trajetória">
+      {cancelled && <Note tone="ok">Promoção anulada. O cargo anterior voltou a valer.</Note>}
       <div className="rows">
-        {career.map((step) => (
-          <div className="row" key={`${step.since} ${positionLabel(step)}`}>
+        {career.map((item) => (
+          <div className="row" key={`${item.since} ${positionLabel(item)}`}>
             <div className="who">
-              <strong>{positionLabel(step)}</strong>
-              {step.justification && <span>Promoção com a justificativa “{step.justification}”</span>}
+              <strong>{positionLabel(item)}</strong>
+              {item.justification && <span>Promoção com a justificativa “{item.justification}”</span>}
+              {item.promotion && <PromotionFacts record={item.promotion} />}
+              {item.promotion?.cancelUntil && (
+                <span>
+                  <button type="button" className="link" onClick={() => setCancelling(item.promotion?.promotionId)}>
+                    Anular promoção
+                  </button>{' '}
+                  até {localDate(item.promotion.cancelUntil)}
+                </span>
+              )}
             </div>
-            <span className="when">{periodText(step)}</span>
+            <span className="when">{periodText(item)}</span>
           </div>
         ))}
       </div>
+      {step?.promotion && (
+        <CancelPromotionDialog
+          name={name}
+          promotionId={step.promotion.promotionId}
+          step={step}
+          previous={career[index + 1]}
+          onCancelled={() => {
+            setCancelling(undefined)
+            setCancelled(true)
+            onChanged()
+          }}
+          onClose={() => setCancelling(undefined)}
+        />
+      )}
     </Card>
+  )
+}
+
+/** Quem registrou e as remunerações da época. Só administradores recebem. */
+function PromotionFacts({ record }: { record: NonNullable<CareerStep['promotion']> }) {
+  if (!record.promotedBy || record.oldSalaryCents === null || record.newSalaryCents === null) {
+    return <span>Registrada antes de o sistema guardar quem promoveu e as remunerações.</span>
+  }
+  return (
+    <span>
+      Registrada por {record.promotedBy} em {localDate(record.registeredAt)} ·{' '}
+      {formatMoney(record.oldSalaryCents)} para {formatMoney(record.newSalaryCents)}
+    </span>
   )
 }

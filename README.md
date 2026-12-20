@@ -47,7 +47,7 @@ O backend não recarrega sozinho. Depois de mudar o código Go, rode `docker com
 | Usuário | Quem usa | Pode |
 |---|---|---|
 | `POSTGRES_USER` (dono) | Serviço `migrate` e testes | Criar e alterar tabelas |
-| `ijs_app` | API e seed | Ler e gravar dados. Não altera tabelas, a auditoria (`audit_log`) nem o histórico de migrações, e não apaga feedbacks |
+| `ijs_app` | API e seed | Ler e gravar dados. Não altera tabelas, a auditoria (`audit_log`) nem o histórico de migrações, não apaga feedbacks e não altera nem apaga promoções |
 
 O `ijs_app` é criado por `docker/postgres/02-create-app-role.sh` na primeira subida do volume. Se o volume já existia antes desse script, rode uma vez:
 
@@ -127,7 +127,7 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 ## Painel e Meu espaço
 
 - O Painel conta só pessoas com conta ativa, sem quem está consultando. Administradores veem todas; líderes, as dos próprios times.
-- “Prontos para subir” considera só o nível atual: média de 4,5 ou mais, pelo menos 2 feedbacks e 12 meses no nível. Os números ficam em `backend/internal/dashboard/rules.go`. Especialistas não entram.
+- “Prontos para subir” considera só o nível atual: média de 4,5 ou mais, pelo menos 2 feedbacks e 12 meses no nível. Os números ficam em `backend/internal/promotions/rules.go`. Especialistas não entram.
 - Meu espaço responde com o cadastro da sessão e nunca recebe um id. É a única resposta fora da administração que traz salário, e só o da própria pessoa.
 - A pessoa avaliada só vê a nota e os textos 24 horas depois do registro, quando a correção já não é possível. Isso vale também para líderes e administradores no próprio perfil e na própria média.
 - A justificativa de uma promoção é da gestão: a própria pessoa não a vê em Meu espaço nem no próprio perfil.
@@ -139,10 +139,22 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - As contagens incluem só contas ativas, inclusive a de quem consulta. O Painel não conta quem consulta: os totais podem diferir em uma pessoa.
 - Qualquer pessoa com conta ativa pode liderar, mesmo de outro time, e mais de um time. Trocar o líder muda na hora quem vê e quem avalia.
 - Só se exclui o que está vazio: departamento sem times, time sem ninguém (contas desativadas contam) e cargo que nunca foi usado, nem em promoção. O banco também recusa.
-- Cargo e nível não são renomeados, porque fazem parte da trajetória das pessoas. A remuneração muda na hora para todos do cargo, e o valor anterior não é guardado.
+- Cargo e nível não são renomeados, porque fazem parte da trajetória das pessoas. A remuneração muda na hora para todos do cargo, e o valor anterior não é guardado no cargo (cada promoção guarda os valores da época).
 - Nomes que só diferem por maiúsculas ou espaços são iguais (função `name_key` no banco). Acentos diferenciam. Caracteres invisíveis são recusados.
 - Cada edição leva a versão que a pessoa abriu (`updatedAt`). Se outra já tiver salvado, a segunda é recusada com o código `stale`.
 - `audit_log` registra `created`, `updated` e `deleted` de `department`, `team` e `position`, com ids e nomes de campos, nunca nomes nem valores de salário.
+
+## Promoções
+
+- Só administradores avaliam e registram promoções, na tela **Avaliar promoção** (`/colaboradores/:id/promocao`). Líderes e colaboradores recebem 403 na API e não veem o botão. Ninguém promove a si mesmo nem uma conta desativada.
+- A tela compara o cargo atual com o proposto (nível, tempo no cargo, remuneração e diferença) e mostra as evidências do nível atual: nota média, tendência (última nota contra a média das anteriores, em até 5 feedbacks) e atrasos entre feedbacks.
+- Valem o nível seguinte, no mesmo cargo ou em outro, pular nível (com aviso) e outro cargo no mesmo nível. Descer de nível ou reduzir a remuneração é recusado, também pelo banco.
+- Não estar entre os "Prontos para subir" só gera aviso.
+- A vigência vai de 30 dias atrás até hoje, depois da admissão e da última promoção. O cargo muda ao registrar. O feedback do dia da promoção conta no nível anterior, e a admissão não pode passar da primeira promoção.
+- A justificativa é obrigatória e é lida pelo líder no perfil, mas não pela própria pessoa. Cada promoção guarda quem registrou e as remunerações da época, que só administradores veem.
+- Uma promoção registrada por engano é anulada no perfil, com motivo: só a última, em até 30 dias. O cargo anterior volta, e o registro fica no banco, em `promotion_cancellations`. A visão `active_promotions` reúne as que valem.
+- Se o cargo ou a remuneração mudarem com a tela aberta, o registro é recusado com o código `stale`. Dois registros ao mesmo tempo: o primeiro vale.
+- `audit_log` registra `promotion.created` e `promotion.cancelled`, com ids, nunca salários, justificativa ou motivo. As promoções anteriores à migração 8 aparecem sem quem registrou e sem as remunerações.
 
 ## Estrutura
 
@@ -156,6 +168,7 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - `backend/internal/dashboard`: totais, próximos feedbacks e prontos para subir do Painel
 - `backend/internal/employees`: cadastro, lista e perfil dos colaboradores, e Meu espaço
 - `backend/internal/organization`: departamentos, times, líderes e cargos
+- `backend/internal/promotions`: avaliação, registro e anulação de promoções, e o critério de prontos para subir
 - `backend/internal/reviews`: registro e correção de feedbacks, quem avalia quem e prazos de 6 meses
 - `backend/internal/store`: código gerado pelo sqlc (não editar)
 - `backend/internal/platform`: configuração, banco e HTTP
