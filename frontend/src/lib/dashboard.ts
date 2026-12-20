@@ -1,5 +1,6 @@
 import { formatScore, type NextFeedback } from './employees'
 import { levelLabel, levels, type Level } from './level'
+import { plural } from './text'
 
 export type UpcomingPerson = {
   id: number
@@ -37,10 +38,6 @@ export type Dashboard = {
   upcoming: UpcomingPerson[]
   ready: ReadyPerson[]
   readyRule: ReadyRule
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`
 }
 
 /** Situação do ciclo em uma frase, no cabeçalho do Painel. */

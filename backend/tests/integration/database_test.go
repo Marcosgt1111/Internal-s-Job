@@ -203,6 +203,8 @@ func TestAppRoleHasOnlyDataAccess(t *testing.T) {
 		`INSERT INTO users (email) VALUES ('nova@empresa.example')`,
 		`INSERT INTO audit_log (action) VALUES ('teste')`,
 		`SELECT count(*) FROM employees`,
+		`INSERT INTO departments (name) VALUES ('Nova área')`,
+		`LOCK TABLE positions IN SHARE ROW EXCLUSIVE MODE`,
 		`UPDATE performance_reviews SET review_date = review_date, score = 5, deliveries = '', strengths = '', improvements = ''`,
 	}
 	for _, sql := range allowed {

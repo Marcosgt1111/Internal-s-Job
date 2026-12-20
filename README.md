@@ -133,6 +133,17 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - A justificativa de uma promoção é da gestão: a própria pessoa não a vê em Meu espaço nem no próprio perfil.
 - Consultas não entram na auditoria, só as mudanças.
 
+## Organização
+
+- Administradores e líderes veem a empresa toda: departamentos, times e quantidades. Só administradores recebem os nomes dos líderes e a remuneração, e só eles alteram os cadastros.
+- As contagens incluem só contas ativas, inclusive a de quem consulta. O Painel não conta quem consulta: os totais podem diferir em uma pessoa.
+- Qualquer pessoa com conta ativa pode liderar, mesmo de outro time, e mais de um time. Trocar o líder muda na hora quem vê e quem avalia.
+- Só se exclui o que está vazio: departamento sem times, time sem ninguém (contas desativadas contam) e cargo que nunca foi usado, nem em promoção. O banco também recusa.
+- Cargo e nível não são renomeados, porque fazem parte da trajetória das pessoas. A remuneração muda na hora para todos do cargo, e o valor anterior não é guardado.
+- Nomes que só diferem por maiúsculas ou espaços são iguais (função `name_key` no banco). Acentos diferenciam. Caracteres invisíveis são recusados.
+- Cada edição leva a versão que a pessoa abriu (`updatedAt`). Se outra já tiver salvado, a segunda é recusada com o código `stale`.
+- `audit_log` registra `created`, `updated` e `deleted` de `department`, `team` e `position`, com ids e nomes de campos, nunca nomes nem valores de salário.
+
 ## Estrutura
 
 - `backend/cmd/api`: entrada da API
@@ -144,6 +155,7 @@ O sistema não envia e-mail. Na tela **Acessos**, o administrador gera um link e
 - `backend/internal/accounts`: login, sessões, links de senha, ativação de contas e quem está usando o sistema
 - `backend/internal/dashboard`: totais, próximos feedbacks e prontos para subir do Painel
 - `backend/internal/employees`: cadastro, lista e perfil dos colaboradores, e Meu espaço
+- `backend/internal/organization`: departamentos, times, líderes e cargos
 - `backend/internal/reviews`: registro e correção de feedbacks, quem avalia quem e prazos de 6 meses
 - `backend/internal/store`: código gerado pelo sqlc (não editar)
 - `backend/internal/platform`: configuração, banco e HTTP
