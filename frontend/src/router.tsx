@@ -15,6 +15,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { OrganizacaoPage } from './pages/OrganizacaoPage'
 import { PainelPage } from './pages/PainelPage'
 import { PerfilPage } from './pages/PerfilPage'
+import { PrivacidadePage } from './pages/PrivacidadePage'
 import { PromocaoPage } from './pages/PromocaoPage'
 import { SenhaPage } from './pages/SenhaPage'
 
@@ -24,6 +25,8 @@ export const router = createBrowserRouter([
   { path: paths.entrada, loader: skipIfLoggedIn, element: <EntradaPage />, hydrateFallbackElement: <Loading /> },
   // Fora da sessão: quem recebe o link ainda não tem como entrar.
   { path: paths.senha, element: <SenhaPage /> },
+  // Aberta a todos: o aviso de privacidade precisa ser lido antes do primeiro login.
+  { path: paths.privacidade, element: <PrivacidadePage /> },
   {
     id: sessionRouteId,
     loader: requireSession,

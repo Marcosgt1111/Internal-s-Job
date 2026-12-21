@@ -57,7 +57,9 @@ check "trivy fs" trivy fs --quiet --scanners vuln,misconfig \
 	--skip-dirs frontend/node_modules --skip-dirs "$REPORTS" "${TRIVY_BLOCK[@]}" .
 
 step "8/8 Imagens de execução (build, Trivy e SBOM)"
-if check "build das imagens" docker compose -f docker-compose.prod.yml build --quiet; then
+# --pull e --no-cache: sempre a imagem base mais nova e o "apk upgrade" rodando de novo. Com cache,
+# o Trivy acusava correções já publicadas que a camada antiga não tinha.
+if check "build das imagens" docker compose -f docker-compose.prod.yml build --quiet --pull --no-cache; then
 	for service in backend frontend; do
 		image="internal-job-site-$service"
 		trivy image --quiet --format json --output "$REPORTS/trivy-image-$service.json" "$image" || true

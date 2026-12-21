@@ -91,8 +91,10 @@ type sessionResponse struct {
 }
 
 // PasswordLink traz o token em texto uma única vez: o banco só guarda o hash.
+// URL é o link pronto, montado pelo servidor com APP_PUBLIC_URL (nunca com o endereço do pedido).
 type PasswordLink struct {
 	Token     string    `json:"token"`
+	URL       string    `json:"url"`
 	ExpiresAt time.Time `json:"expiresAt"`
 }
 
@@ -121,3 +123,9 @@ type setPasswordRequest struct {
 	Token    string `json:"token"`
 	Password string `json:"password"`
 }
+
+// Prazos usados pela limpeza diária (internal/maintenance), que apaga o que já venceu.
+const (
+	SessionMaxIdle = sessionMaxIdle
+	AttemptWindow  = attemptWindow
+)

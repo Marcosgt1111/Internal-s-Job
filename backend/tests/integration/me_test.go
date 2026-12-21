@@ -91,14 +91,17 @@ func TestOwnProfileHidesJustification(t *testing.T) {
 	joinTeam(t, id, newTeam(t, "Plataforma", id))
 	promote(t, id, newPosition(t, "Suporte", "junior"), int64(count(t, `SELECT id FROM positions WHERE title = 'Dev'`)), dayAgo(5))
 
-	if body := readBody(t, getEmployee(handler, cookie, id)); strings.Contains(body, "Justificativa interna") {
-		t.Errorf("o líder vê a própria justificativa: %s", body)
+	if body := readBody(t, getEmployee(handler, cookie, id)); strings.Contains(body, "justification") {
+		t.Errorf("o líder recebe o campo da própria justificativa: %s", body)
+	}
+	if body := readBody(t, getMe(handler, cookie)); strings.Contains(body, "justification") {
+		t.Errorf("Meu espaço envia o campo da justificativa: %s", body)
 	}
 	if body := readBody(t, getEmployee(handler, admin, id)); !strings.Contains(body, "Justificativa interna") {
 		t.Error("a administração deixou de ver a justificativa")
 	}
 	exec(t, `UPDATE users SET role = 'admin' WHERE id = $1`, userID)
-	if body := readBody(t, getEmployee(handler, cookie, id)); strings.Contains(body, "Justificativa interna") {
+	if body := readBody(t, getEmployee(handler, cookie, id)); strings.Contains(body, "justification") {
 		t.Errorf("o admin vê a própria justificativa: %s", body)
 	}
 }

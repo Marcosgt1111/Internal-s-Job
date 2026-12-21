@@ -73,7 +73,7 @@ func (s *Service) me(ctx context.Context, employeeID int64) (ownSpace, error) {
 // a gestão.
 func withoutJustification(career []careerStep) []careerStep {
 	for i := range career {
-		career[i].Justification = ""
+		career[i].Justification = nil
 	}
 	return career
 }

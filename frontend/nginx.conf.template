@@ -1,0 +1,62 @@
+# Modelo: ao subir, o nginx troca ${HTTPS_PORT} pela porta publicada (envsubst da imagem oficial).
+# As variáveis do próprio nginx ($host, $scheme...) ficam como estão.
+
+# HTTP: só redireciona para HTTPS. O cookie de sessão exige HTTPS.
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+
+    location / {
+        return 301 https://$host:${HTTPS_PORT}$request_uri;
+    }
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name _;
+    root /usr/share/nginx/html;
+    # Não revela a versão do nginx nas respostas e páginas de erro.
+    server_tokens off;
+
+    # Certificado emitido pela CA interna (scripts/gerar-certificados.sh), montado de ./certs.
+    ssl_certificate /etc/nginx/certs/servidor.crt;
+    ssl_certificate_key /etc/nginx/certs/servidor.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    location /api/ {
+        # Os demais cabeçalhos de segurança da API vêm do backend Go.
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        # Endereço em variável e DNS do Docker: o nginx volta a procurar o backend a cada 10 s.
+        # Com o nome fixo, ele guardava o IP da subida e respondia 502 depois que o backend
+        # reiniciava com outro IP (ex.: reinício da máquina).
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $backend_upstream http://backend:8000;
+        proxy_pass $backend_upstream;
+        # Com a API fora, responde logo em vez de segurar a página por um minuto.
+        proxy_connect_timeout 3s;
+        # Com a porta: a API compara com o cabeçalho Origin para recusar outros sites.
+        proxy_set_header Host $http_host;
+        # O nginx é a borda: sobrescreve os dois cabeçalhos com o endereço da conexão,
+        # descartando o que o cliente enviou. A API usa o X-Real-IP (rate limit e auditoria).
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location /assets/ {
+        include /etc/nginx/snippets/security-headers.conf;
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location / {
+        include /etc/nginx/snippets/security-headers.conf;
+        try_files $uri /index.html;
+    }
+}

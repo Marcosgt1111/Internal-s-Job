@@ -86,6 +86,9 @@ export function EntradaPage() {
         </div>
         <Logo size="xl" alt="Internal's Job Site" />
         <p className="rule">Carreira e desempenho para times internos</p>
+        <Link className="privacy-link" to={paths.privacidade}>
+          Privacidade
+        </Link>
       </footer>
     </div>
   )

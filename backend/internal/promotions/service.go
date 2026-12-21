@@ -5,9 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
@@ -133,12 +131,12 @@ func (s *Service) evaluate(ctx context.Context, viewer accounts.Viewer, employee
 func (s *Service) create(
 	ctx context.Context, viewer accounts.Viewer, employeeID int64, body promotionRequest, client accounts.Client,
 ) (id int64, err error) {
-	date, err := time.Parse(time.DateOnly, body.EffectiveDate)
+	date, err := httpapi.ParseDate(body.EffectiveDate, "invalid_date", "Informe a data de vigência.")
 	if err != nil {
-		return 0, httpapi.InvalidField("invalid_date", "Informe a data de vigência.")
+		return 0, err
 	}
 	justification := reviews.CleanText(body.Justification)
-	if isBlank(justification) {
+	if reviews.IsBlank(justification) {
 		return 0, httpapi.InvalidField("invalid_justification", "A justificativa é obrigatória.")
 	}
 	if utf8.RuneCountInString(justification) > maxJustificationRunes {
@@ -235,7 +233,7 @@ func (s *Service) cancel(
 	ctx context.Context, viewer accounts.Viewer, promotionID int64, body cancelRequest, client accounts.Client,
 ) error {
 	reason := reviews.CleanText(body.Reason)
-	if isBlank(reason) {
+	if reviews.IsBlank(reason) {
 		return httpapi.InvalidField("invalid_reason", "Diga por que a promoção está sendo anulada.")
 	}
 	if utf8.RuneCountInString(reason) > maxReasonRunes {
@@ -369,12 +367,6 @@ func audit(
 		ActorUserID: pgtype.Int8{Int64: viewer.UserID, Valid: true}, Action: action, Entity: "promotion",
 		EntityID: pgtype.Int8{Int64: id, Valid: true}, Ip: client.IP, Details: encoded,
 	})
-}
-
-// isBlank também considera vazio o texto feito só de caracteres invisíveis, como o espaço de largura
-// zero que vem junto ao colar de outro programa.
-func isBlank(text string) bool {
-	return strings.TrimFunc(text, func(r rune) bool { return unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) }) == ""
 }
 
 func (s *Service) today() time.Time {

@@ -209,7 +209,7 @@ func careerOf(
 	for _, p := range promotions {
 		steps = append(steps, careerStep{
 			Title: p.NewTitle, Level: p.NewLevel, Since: httpapi.Date(p.EffectiveDate.Time), Until: until,
-			Justification: p.Justification, promotionID: p.ID,
+			Justification: &p.Justification, promotionID: p.ID,
 		})
 		dayBefore := httpapi.Date(p.EffectiveDate.Time.AddDate(0, 0, -1))
 		until = &dayBefore

@@ -11,3 +11,9 @@ reports/
 
 # Agentes e base de conhecimento pessoal do Claude Code: só locais.
 .claude/
+
+# Operação (Zorin): certificados, chave da CA, backups e exportações LGPD nunca vão para o git.
+certs/
+ca/
+backups/
+lgpd-exportacoes/

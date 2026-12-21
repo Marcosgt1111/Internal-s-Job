@@ -217,12 +217,13 @@ type Team struct {
 }
 
 type User struct {
-	ID           int64
-	Email        string
-	PasswordHash pgtype.Text
-	Role         UserRole
-	IsActive     bool
-	CreatedAt    pgtype.Timestamptz
-	UpdatedAt    pgtype.Timestamptz
-	Name         string
+	ID            int64
+	Email         string
+	PasswordHash  pgtype.Text
+	Role          UserRole
+	IsActive      bool
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	Name          string
+	DeactivatedAt pgtype.Timestamptz
 }

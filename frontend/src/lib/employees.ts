@@ -53,7 +53,7 @@ export type CareerStep = {
   level: Level
   since: string
   until: string | null
-  justification: string
+  justification?: string
   /** Só para administradores, nos cargos que vieram de uma promoção. */
   promotion?: PromotionRecord
 }

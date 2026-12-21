@@ -92,3 +92,12 @@
 @keyframes dots-zoom{to{scale:1.5;opacity:.35}}
 @keyframes ring-on{from{opacity:.25;scale:.78;background:transparent}to{opacity:1;scale:1;background:var(--night)}}
 @keyframes sweep{to{background-position:0 0}}
+
+/* Privacidade */
+.entrada .privacidade{display:flex;justify-content:center}
+.entrada .privacidade .panel{max-width:760px;gap:24px}
+.entrada .privacidade .hint{text-align:left}
+.entrada .privacidade h2{font-size:18px}
+.entrada .privacidade section{display:flex;flex-direction:column;gap:8px}
+.entrada .privacidade ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:16px}
+.entrada .foot .privacy-link{position:relative;font-size:14px;color:var(--muted)}

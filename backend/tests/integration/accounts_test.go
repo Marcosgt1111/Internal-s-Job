@@ -36,7 +36,7 @@ func newAccounts(t *testing.T) (*accounts.Service, http.Handler) {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	handler := accounts.NewHandler(service, logger, true)
+	handler := accounts.NewHandler(service, logger, true, "https://rh.marking.test")
 	people := employees.NewHandler(employees.NewService(pool, time.UTC), handler, logger)
 	feedback := reviews.NewHandler(reviews.NewService(pool, time.UTC), handler, logger)
 	panel := dashboard.NewHandler(dashboard.NewService(pool, time.UTC), handler, logger)

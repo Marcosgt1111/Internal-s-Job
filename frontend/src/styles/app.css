@@ -310,3 +310,4 @@
   .app .compare{grid-template-columns:1fr}
   .app .compare-arrow{position:static;translate:none;margin:-24px auto;z-index:1;rotate:90deg}
 }
+.app .app-foot{padding:24px clamp(16px,3.5vw,40px);border-top:1px solid var(--line);font-size:13px;color:var(--muted)}

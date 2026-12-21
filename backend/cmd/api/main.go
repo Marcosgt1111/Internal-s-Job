@@ -48,7 +48,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	accountsHandler := accounts.NewHandler(accountsService, logger, cfg.TrustProxy)
+	accountsHandler := accounts.NewHandler(accountsService, logger, cfg.TrustProxy, cfg.PublicURL)
 	employeesHandler := employees.NewHandler(employees.NewService(pool, cfg.Location), accountsHandler, logger)
 	reviewsHandler := reviews.NewHandler(reviews.NewService(pool, cfg.Location), accountsHandler, logger)
 	dashboardHandler := dashboard.NewHandler(dashboard.NewService(pool, cfg.Location), accountsHandler, logger)
