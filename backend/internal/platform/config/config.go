@@ -17,6 +17,8 @@ type Config struct {
 	Location    *time.Location
 	// TrustProxy: a API só é acessível pelo nginx, que define o X-Real-IP.
 	TrustProxy bool
+	// PublicURL: endereço do sistema na rede, base dos links de senha (APP_PUBLIC_URL).
+	PublicURL string
 }
 
 func Load() (Config, error) {
@@ -38,6 +40,11 @@ func Load() (Config, error) {
 	cfg.TrustProxy, err = strconv.ParseBool(getenv("TRUST_PROXY_HEADERS", "false"))
 	if err != nil {
 		return Config{}, fmt.Errorf("TRUST_PROXY_HEADERS inválida: %w", err)
+	}
+
+	cfg.PublicURL, err = parsePublicURL(os.Getenv("APP_PUBLIC_URL"), cfg.IsDevelopment())
+	if err != nil {
+		return Config{}, err
 	}
 
 	return cfg, nil

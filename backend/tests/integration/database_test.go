@@ -240,6 +240,81 @@ func TestAppRoleHasOnlyDataAccess(t *testing.T) {
 	}
 }
 
+// Lista fechada das permissões do ijs_app em cada tabela e view. O padrão do banco
+// (02-create-app-role.sh) dá leitura e escrita a toda tabela nova: uma tabela de só
+// inserção que esqueça o REVOKE na migração passaria sem aviso. Aqui ela faz o teste
+// falhar até alguém decidir, nesta lista, o que a API pode fazer com ela.
+// S = SELECT, I = INSERT, U = UPDATE, D = DELETE, T = TRUNCATE (nunca dado).
+func TestAppRolePrivilegesAreDeclared(t *testing.T) {
+	ctx := context.Background()
+	expected := map[string]string{
+		"active_promotions":       "S",
+		"audit_log":               "S,I",
+		"departments":             "S,I,U,D",
+		"employees":               "S,I,U,D",
+		"goose_db_version":        "",
+		"login_attempts":          "S,I,U,D",
+		"password_links":          "S,I,U,D",
+		"performance_reviews":     "S,I", // UPDATE só nas colunas do texto e da nota
+		"positions":               "S,I,U,D",
+		"promotion_cancellations": "S,I",
+		"promotions":              "S,I",
+		"sessions":                "S,I,U,D",
+		"teams":                   "S,I,U,D",
+		"users":                   "S,I,U,D",
+	}
+
+	rows, err := pool.Query(ctx, `SELECT c.relname, concat_ws(',',
+			CASE WHEN has_table_privilege('ijs_app', c.oid, 'SELECT') THEN 'S' END,
+			CASE WHEN has_table_privilege('ijs_app', c.oid, 'INSERT') THEN 'I' END,
+			CASE WHEN has_table_privilege('ijs_app', c.oid, 'UPDATE') THEN 'U' END,
+			CASE WHEN has_table_privilege('ijs_app', c.oid, 'DELETE') THEN 'D' END,
+			CASE WHEN has_table_privilege('ijs_app', c.oid, 'TRUNCATE') THEN 'T' END)
+		FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm')`)
+	if err != nil {
+		t.Fatalf("consultando permissões (o ijs_app existe? rode 02-create-app-role.sh): %v", err)
+	}
+	actual := map[string]string{}
+	for rows.Next() {
+		var name, privileges string
+		if err := rows.Scan(&name, &privileges); err != nil {
+			t.Fatal(err)
+		}
+		actual[name] = privileges
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, got := range actual {
+		want, declared := expected[name]
+		switch {
+		case !declared:
+			t.Errorf("tabela nova %q: o ijs_app tem %q. Decida as permissões (REVOKE na migração) e declare-as aqui", name, got)
+		case got != want:
+			t.Errorf("%s: o ijs_app tem %q, esperado %q", name, got, want)
+		}
+	}
+	for name := range expected {
+		if _, ok := actual[name]; !ok {
+			t.Errorf("%s está na lista mas não existe mais no banco: tire da lista", name)
+		}
+	}
+
+	var columns string
+	err = pool.QueryRow(ctx, `SELECT coalesce(string_agg(attname, ',' ORDER BY attname), '')
+		FROM pg_attribute
+		WHERE attrelid = 'performance_reviews'::regclass AND attnum > 0 AND NOT attisdropped
+		  AND has_column_privilege('ijs_app', attrelid, attnum, 'UPDATE')`).Scan(&columns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "deliveries,improvements,review_date,score,strengths"; columns != want {
+		t.Errorf("performance_reviews: o ijs_app altera %q, esperado %q", columns, want)
+	}
+}
+
 func TestPromotionMustChangePosition(t *testing.T) {
 	reset(t)
 	employee, _ := newEmployee(t, "pessoa@empresa.example")

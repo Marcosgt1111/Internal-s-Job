@@ -79,8 +79,8 @@ type careerStep struct {
 	Title         string              `json:"title"`
 	Level         store.PositionLevel `json:"level"`
 	Since         httpapi.Date        `json:"since"`
-	Until         *httpapi.Date       `json:"until"` // nil: cargo atual
-	Justification string              `json:"justification"`
+	Until         *httpapi.Date       `json:"until"`                   // nil: cargo atual
+	Justification *string             `json:"justification,omitempty"` // nil: oculta para a própria pessoa
 	// Promotion só vai para administradores: quem registrou, as remunerações e o prazo para anular.
 	Promotion   *promotions.Record `json:"promotion,omitempty"`
 	promotionID int64

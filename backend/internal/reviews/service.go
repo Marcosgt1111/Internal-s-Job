@@ -164,17 +164,20 @@ func notFoundOr(err error) error {
 }
 
 func parse(body reviewRequest) (content, error) {
-	date, err := time.Parse(time.DateOnly, body.Date)
+	date, err := httpapi.ParseDate(body.Date, "invalid_date", "Informe a data da conversa.")
 	if err != nil {
-		return content{}, httpapi.InvalidField("invalid_date", "Informe a data da conversa.")
+		return content{}, err
 	}
 	if body.Score < 1 || body.Score > 5 {
 		return content{}, httpapi.InvalidField("invalid_score", "Escolha uma nota de 1 a 5.")
 	}
 	data := content{
 		date: date, score: body.Score,
-		deliveries: CleanText(body.Deliveries), strengths: CleanText(body.Strengths),
-		improvements: CleanText(body.Improvements),
+		deliveries: CleanText(body.Deliveries), strengths: optionalText(body.Strengths),
+		improvements: optionalText(body.Improvements),
+	}
+	if IsBlank(data.deliveries) {
+		data.deliveries = ""
 	}
 	if data.deliveries == "" {
 		return content{}, httpapi.InvalidField("invalid_deliveries", "Descreva ao menos uma entrega.")
@@ -189,6 +192,20 @@ func parse(body reviewRequest) (content, error) {
 		}
 	}
 	return data, nil
+}
+
+// IsBlank também considera vazio o texto feito só de caracteres invisíveis, como o espaço de largura
+// zero que vem junto ao colar de outro programa.
+func IsBlank(text string) bool {
+	return strings.TrimFunc(text, func(r rune) bool { return unicode.IsSpace(r) || unicode.Is(unicode.Cf, r) }) == ""
+}
+
+// optionalText limpa um campo opcional e o deixa vazio quando só há caracteres invisíveis.
+func optionalText(text string) string {
+	if text = CleanText(text); IsBlank(text) {
+		return ""
+	}
+	return text
 }
 
 // CleanText mantém as quebras de linha e tira os caracteres invisíveis que vêm junto ao colar

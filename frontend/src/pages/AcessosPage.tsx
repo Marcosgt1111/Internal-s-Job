@@ -14,9 +14,9 @@ import { Skeleton } from '../components/Skeleton'
 import { api, ApiError, messageOf } from '../lib/api'
 import {
   accessView,
+  checkedPasswordLink,
   formatDeadline,
   linkActionLabel,
-  passwordLinkUrl,
   searchAccounts,
   type Account,
 } from '../lib/passwordLink'
@@ -67,11 +67,13 @@ export function AcessosPage() {
     setLink(null)
     setPendingId(account.id)
     try {
-      const { token, expiresAt } = await api<{ token: string; expiresAt: string }>(
+      const { url, expiresAt } = await api<{ url: string; expiresAt: string }>(
         `/accounts/${account.id}/password-link`,
         { method: 'POST' },
       )
-      setLink({ account, url: passwordLinkUrl(window.location.origin, token), expiresAt })
+      const checked = checkedPasswordLink(url)
+      if (!checked) throw new Error('link inválido')
+      setLink({ account, url: checked, expiresAt })
       setAccounts((current) =>
         current?.map((item) => (item.id === account.id ? { ...item, linkExpiresAt: expiresAt } : item)) ?? null,
       )

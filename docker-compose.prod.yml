@@ -1,7 +1,19 @@
-# Execução com imagens fechadas (Zorin OS, homologação ou nuvem).
+# Execução com imagens fechadas (Zorin OS). Passo a passo e operação no README.
+# Antes da primeira subida: .env preenchido e certificado em ./certs (scripts/gerar-certificados.sh).
 # Uso: docker compose -f docker-compose.prod.yml up -d --build
 name: internal-job-site
 
+# Logs com rotação: cada serviço guarda no máximo 5 arquivos de 10 MB (~50 MB). Sem isso, o driver
+# json-file do Docker cresce sem limite e pode encher o disco. O log do nginx tem o IP de quem acessa:
+# com esse limite, ele some em semanas (inventário LGPD).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+# Todos os serviços longos voltam sozinhos quando o Docker reinicia (ex.: reinício da máquina).
+# "unless-stopped": só não volta o que foi parado de propósito com docker compose stop.
 services:
   db:
     image: postgres:17-alpine
@@ -10,10 +22,13 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:?defina no .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina no .env}
+      MAINTENANCE_DB_PASSWORD: ${MAINTENANCE_DB_PASSWORD:?defina no .env}
     restart: unless-stopped
+    logging: *logging
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/02-create-app-role.sh:/docker-entrypoint-initdb.d/02-create-app-role.sh:ro
+      - ./docker/postgres/03-create-ops-roles.sh:/docker-entrypoint-initdb.d/03-create-ops-roles.sh:ro
     healthcheck:
       # Por TCP: na primeira subida, o PostgreSQL atende só pelo socket enquanto se prepara.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
@@ -30,6 +45,7 @@ services:
     environment:
       MIGRATION_DATABASE_URL: ${MIGRATION_DATABASE_URL:?defina no .env}
     restart: "no"
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
@@ -44,22 +60,51 @@ services:
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
       HTTP_ADDR: ":8000"
       DATABASE_URL: ${DATABASE_URL:?defina no .env}
+      # Endereço do sistema na rede: base dos links de convite e de senha. A API não sobe sem ele,
+      # nem com localhost (o link não abriria nos outros computadores).
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?defina no .env, ex. https://192.168.0.50}
       # A API só é acessível pelo nginx, que define o X-Real-IP.
       TRUST_PROXY_HEADERS: "true"
     restart: unless-stopped
+    logging: *logging
     depends_on:
       db:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
 
+  # Limpeza por prazo (inventário LGPD): ao subir e todo dia às 03:00, com o papel ijs_maintenance.
+  maintenance:
+    build:
+      context: ./backend
+      target: prod
+    entrypoint: ["/app/maintenance"]
+    environment:
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Sao_Paulo}
+      MAINTENANCE_DATABASE_URL: ${MAINTENANCE_DATABASE_URL:?defina no .env}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Única porta aberta na rede: HTTP (só redireciona) e HTTPS.
   frontend:
     build:
       context: ./frontend
       target: prod
+    environment:
+      HTTPS_PORT: ${HTTPS_PORT:-443}
     restart: unless-stopped
+    logging: *logging
     ports:
-      - "127.0.0.1:${APP_PORT:-8080}:8080"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTP_PORT:-80}:8080"
+      - "${BIND_ADDRESS:-0.0.0.0}:${HTTPS_PORT:-443}:8443"
+    volumes:
+      # Só o certificado do servidor e a chave dele. A chave da CA nunca fica nesta pasta.
+      - ./certs:/etc/nginx/certs:ro
     depends_on:
       - backend
 

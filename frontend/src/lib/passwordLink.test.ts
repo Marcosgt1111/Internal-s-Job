@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accessView, linkActionLabel, passwordLinkUrl, searchAccounts, tokenFromHash, type Account } from './passwordLink'
+import { accessView, checkedPasswordLink, linkActionLabel, searchAccounts, tokenFromHash, type Account } from './passwordLink'
 
 const account: Account = {
   id: 1,
@@ -14,11 +14,22 @@ const account: Account = {
 const pending = { ...account, linkExpiresAt: '2026-12-15T12:00:00Z' }
 
 describe('link de senha', () => {
-  it('leva o token só depois do #, fora do que vai ao servidor', () => {
-    const url = new URL(passwordLinkUrl('http://localhost:5173', 'ABC234'))
+  it('aceita o link do servidor, com o token só depois do #', () => {
+    const url = new URL(checkedPasswordLink('https://192.168.0.50/senha#ABC234') ?? '')
     expect(url.pathname + url.search).toBe('/senha')
     expect(tokenFromHash(url.hash)).toBe('ABC234')
     expect(tokenFromHash('')).toBe('')
+  })
+
+  it.each([
+    'javascript:alert(1)//senha#ABC',
+    'https://192.168.0.50/outra#ABC',
+    'https://192.168.0.50/senha?token=ABC',
+    'https://192.168.0.50/senha#',
+    'https://user:x@192.168.0.50/senha#ABC',
+    'não é endereço',
+  ])('recusa um link fora do formato: %s', (url) => {
+    expect(checkedPasswordLink(url)).toBeNull()
   })
 })
 

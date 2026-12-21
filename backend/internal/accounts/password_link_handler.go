@@ -46,6 +46,8 @@ func (h *Handler) createPasswordLink(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		h.internalError(w, "gerar link de senha", err)
 	default:
+		// O token vai depois do #: o navegador não envia essa parte ao servidor, e ela não para nos logs.
+		link.URL = h.publicURL + "/senha#" + link.Token
 		httpapi.WriteJSON(w, http.StatusCreated, link)
 	}
 }

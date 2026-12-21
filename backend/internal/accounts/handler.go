@@ -19,10 +19,12 @@ type Handler struct {
 	service    *Service
 	logger     *slog.Logger
 	trustProxy bool
+	publicURL  string
 }
 
-func NewHandler(service *Service, logger *slog.Logger, trustProxy bool) *Handler {
-	return &Handler{service: service, logger: logger, trustProxy: trustProxy}
+// NewHandler recebe publicURL já conferida pelo config (APP_PUBLIC_URL), sem barra no fim.
+func NewHandler(service *Service, logger *slog.Logger, trustProxy bool, publicURL string) *Handler {
+	return &Handler{service: service, logger: logger, trustProxy: trustProxy, publicURL: publicURL}
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {

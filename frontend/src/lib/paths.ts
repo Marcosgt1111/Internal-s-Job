@@ -2,6 +2,7 @@
 export const paths = {
   entrada: '/',
   senha: '/senha',
+  privacidade: '/privacidade',
   painel: '/painel',
   colaboradores: '/colaboradores',
   novoColaborador: '/colaboradores/novo',

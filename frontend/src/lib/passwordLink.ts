@@ -17,11 +17,25 @@ export type Account = {
 }
 
 /**
- * Endereço que a pessoa abre para criar a senha. O token vai depois do #, parte que o
- * navegador não envia ao servidor: assim ele não aparece nos logs.
+ * Confere o link de senha montado pelo servidor (APP_PUBLIC_URL), antes de mostrá-lo.
+ * O endereço não vem desta aba: aberta por localhost, ela geraria um link que não abre nos
+ * outros computadores. O token vai depois do #, parte que o navegador não envia ao servidor.
+ * Devolve null se o link não tiver a forma esperada.
  */
-export function passwordLinkUrl(origin: string, token: string): string {
-  return `${origin}${paths.senha}#${token}`
+export function checkedPasswordLink(url: string): string | null {
+  try {
+    const parsed = new URL(url)
+    const ok =
+      (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+      parsed.username === '' &&
+      parsed.password === '' &&
+      parsed.pathname === paths.senha &&
+      parsed.search === '' &&
+      tokenFromHash(parsed.hash) !== ''
+    return ok ? parsed.href : null
+  } catch {
+    return null
+  }
 }
 
 export function tokenFromHash(hash: string): string {

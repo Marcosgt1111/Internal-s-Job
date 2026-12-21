@@ -30,10 +30,14 @@ func newLink(t *testing.T, handler http.Handler, cookie *http.Cookie, userID int
 	res := requestLink(handler, cookie, userID)
 	requireStatus(t, res, http.StatusCreated)
 	var link struct {
-		Token     string
-		ExpiresAt time.Time
+		Token, URL string
+		ExpiresAt  time.Time
 	}
 	decode(t, res, &link)
+	// O link vem do APP_PUBLIC_URL configurado, nunca do Host do pedido (aqui, example.com).
+	if link.URL != "https://rh.marking.test/senha#"+link.Token {
+		t.Fatalf("link montado com outro endereço: %q", link.URL)
+	}
 	return link.Token, link.ExpiresAt
 }
 

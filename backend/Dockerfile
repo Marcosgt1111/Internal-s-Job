@@ -15,7 +15,8 @@ COPY . .
 RUN go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api \
     && go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate \
     && go build -trimpath -ldflags="-s -w" -o /out/seed ./cmd/seed \
-    && go build -trimpath -ldflags="-s -w" -o /out/create-admin ./cmd/create-admin
+    && go build -trimpath -ldflags="-s -w" -o /out/create-admin ./cmd/create-admin \
+    && go build -trimpath -ldflags="-s -w" -o /out/maintenance ./cmd/maintenance
 
 # Execução: só os binários, sem compilador nem shell.
 FROM gcr.io/distroless/static-debian12:nonroot AS prod

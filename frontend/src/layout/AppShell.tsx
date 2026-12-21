@@ -73,6 +73,9 @@ export function AppShell() {
         {error && <Note tone="bad">{error}</Note>}
         <Outlet />
       </main>
+      <footer className="app-foot">
+        <Link to={paths.privacidade}>Privacidade</Link>
+      </footer>
     </div>
   )
 }

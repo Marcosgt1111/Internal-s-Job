@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"internaljobsite/internal/accounts"
+	"internaljobsite/internal/platform/httpapi"
 	"internaljobsite/internal/store"
 )
 
@@ -138,5 +139,22 @@ func TestParseTexts(t *testing.T) {
 	body.Strengths += "a"
 	if _, err := parse(body); err == nil {
 		t.Error("aceitou texto acima do limite")
+	}
+}
+
+func TestParseRefusesInvisibleText(t *testing.T) {
+	invisible := "\u200b \u200b"
+	_, err := parse(reviewRequest{Date: "2026-12-01", Score: 4, Deliveries: invisible})
+	var field *httpapi.FieldError
+	if !errors.As(err, &field) || field.Code != "invalid_deliveries" {
+		t.Errorf("entregas só com caracteres invisíveis: %v", err)
+	}
+	data, err := parse(reviewRequest{Date: "2026-12-01", Score: 4, Deliveries: "Entregou", Strengths: invisible})
+	if err != nil || data.strengths != "" {
+		t.Errorf("campo opcional invisível: %q, %v", data.strengths, err)
+	}
+	if _, err := parse(reviewRequest{Date: "2026-02-30", Score: 4, Deliveries: "Entregou"}); !errors.As(err, &field) ||
+		field.Message != "Data inválida. Confira o dia, o mês e o ano." {
+		t.Errorf("data inexistente: %v", err)
 	}
 }

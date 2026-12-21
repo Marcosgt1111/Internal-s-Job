@@ -14,6 +14,6 @@ misconfigurations:
       - docker/security/Dockerfile
     statement: >-
       Imagem da esteira, usada só localmente e no CI, nunca em produção. Precisa de root
-      para usar o socket do Docker, que já concede privilégio equivalente. AGUARDANDO
-      APROVAÇÃO DO COORDENADOR (proposta em 2026-11-29).
+      para usar o socket do Docker, que já concede privilégio equivalente. Aprovada pelo
+      coordenador em 2026-12-20 (entrega 8).
     expired_at: 2027-02-27
